@@ -66,5 +66,27 @@ public sealed class Baza(string connectionString)
             );
             """;
         await command.ExecuteNonQueryAsync();
+
+        await using var transakcija = connection.BeginTransaction();
+        command.Transaction = transakcija;
+        command.CommandText = "PRAGMA table_info(ekipa);";
+        var stolpci = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var vrstice = await command.ExecuteReaderAsync())
+        {
+            while (await vrstice.ReadAsync())
+                stolpci.Add(vrstice.GetString(1));
+        }
+
+        if (!stolpci.Contains("sport"))
+        {
+            command.CommandText = "ALTER TABLE ekipa ADD COLUMN sport TEXT;";
+            await command.ExecuteNonQueryAsync();
+        }
+        if (!stolpci.Contains("logotip"))
+        {
+            command.CommandText = "ALTER TABLE ekipa ADD COLUMN logotip TEXT;";
+            await command.ExecuteNonQueryAsync();
+        }
+        await transakcija.CommitAsync();
     }
 }
