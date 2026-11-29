@@ -112,7 +112,7 @@ public static class UrejanjeUporabniskegaProfila
         return Results.NoContent();
     }
 
-    private static string? TipSlike(string ime, ReadOnlySpan<byte> vsebina) =>
+    internal static string? TipSlike(string ime, ReadOnlySpan<byte> vsebina) =>
         Path.GetExtension(ime).ToLowerInvariant() switch
         {
             ".jpg" or ".jpeg" when vsebina.StartsWith(new byte[] { 0xFF, 0xD8, 0xFF }) => "image/jpeg",
