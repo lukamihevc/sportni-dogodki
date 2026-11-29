@@ -26,6 +26,9 @@ public static partial class RegistracijaUporabnika
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$", RegexOptions.IgnoreCase)]
     private static partial Regex EmailRegex();
 
+    internal static bool JeVeljavenEmail(string email) =>
+        email.Length <= 255 && EmailRegex().IsMatch(email);
+
     public static IEndpointRouteBuilder MapRegistracijaUporabnika(
         this IEndpointRouteBuilder app
     )
@@ -114,7 +117,7 @@ public static partial class RegistracijaUporabnika
         if (string.IsNullOrWhiteSpace(z.Email))
             napake["email"] = ["E-pošta je obvezna."];
         else if (
-            z.Email.Trim().Length > 255 || !EmailRegex().IsMatch(z.Email.Trim())
+            !JeVeljavenEmail(z.Email.Trim())
         )
             napake["email"] = ["Neveljaven format e-pošte."];
 
