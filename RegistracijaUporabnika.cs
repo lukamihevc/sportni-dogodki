@@ -7,7 +7,8 @@ public record RegistracijaZahteva(
     string? Priimek,
     string? Email,
     string? Geslo,
-    string? PotrditevGesla
+    string? PotrditevGesla,
+    string? Vloga = null
 );
 
 public record RegistracijaOdgovor(
@@ -15,13 +16,13 @@ public record RegistracijaOdgovor(
     string Ime,
     string Priimek,
     string Email,
-    string Vloga
+    string Vloga,
+    string? ZahtevanaVloga = null
 );
 
 public static partial class RegistracijaUporabnika
 {
     internal const int MinDolzinaGesla = 8;
-    private const string PrivzetaVloga = "tekmovalec";
 
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$", RegexOptions.IgnoreCase)]
     private static partial Regex EmailRegex();
@@ -44,7 +45,7 @@ public static partial class RegistracijaUporabnika
         CancellationToken ct
     )
     {
-        var napake = Validiraj(zahteva);
+        var napake = Validiraj(zahteva, out var zahtevanaVloga);
         if (napake.Count > 0)
         {
             return Results.ValidationProblem(napake);
@@ -58,7 +59,9 @@ public static partial class RegistracijaUporabnika
         try
         {
             await using var connection = await baza.OdpriAsync(ct);
+            await using var transakcija = connection.BeginTransaction();
             await using var vnos = connection.CreateCommand();
+            vnos.Transaction = transakcija;
             vnos.CommandText = """
                 INSERT INTO uporabnik (ime, priimek, email, geslo, vloga)
                 VALUES (@ime, @priimek, @email, @geslo, @vloga)
@@ -71,9 +74,11 @@ public static partial class RegistracijaUporabnika
                 "@geslo",
                 GesloHasher.Zgosti(zahteva.Geslo!)
             );
-            vnos.Parameters.AddWithValue("@vloga", PrivzetaVloga);
+            vnos.Parameters.AddWithValue("@vloga", IzbiraVlogeUporabnika.PrivzetaVloga);
 
             id = Convert.ToInt64(await vnos.ExecuteScalarAsync(ct));
+            await IzbiraVlogeUporabnika.ShraniZahtevoAsync(transakcija, id, zahtevanaVloga, ct);
+            await transakcija.CommitAsync(ct);
         }
         catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
         {
@@ -94,15 +99,19 @@ public static partial class RegistracijaUporabnika
 
         return Results.Created(
             $"/api/uporabniki/{id}",
-            new RegistracijaOdgovor(id, ime, priimek, email, PrivzetaVloga)
+            new RegistracijaOdgovor(id, ime, priimek, email, IzbiraVlogeUporabnika.PrivzetaVloga, zahtevanaVloga)
         );
     }
 
-    internal static Dictionary<string, string[]> Validiraj(
-        RegistracijaZahteva z
-    )
+    internal static Dictionary<string, string[]> Validiraj(RegistracijaZahteva z) =>
+        Validiraj(z, out _);
+
+    private static Dictionary<string, string[]> Validiraj(RegistracijaZahteva z, out string? zahtevanaVloga)
     {
         var napake = new Dictionary<string, string[]>();
+
+        if (!IzbiraVlogeUporabnika.PoskusiIzbrati(z.Vloga, out zahtevanaVloga))
+            napake["vloga"] = ["Izberite vlogo tekmovalec, vodja ali organizator."];
 
         if (string.IsNullOrWhiteSpace(z.Ime))
             napake["ime"] = ["Ime je obvezno."];
