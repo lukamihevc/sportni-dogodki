@@ -36,6 +36,11 @@ public sealed class Baza(string connectionString)
               zeton_velja_do TEXT
             );
 
+            CREATE TABLE IF NOT EXISTS zahteva_za_vlogo (
+              uporabnik_id INTEGER PRIMARY KEY REFERENCES uporabnik(id) ON DELETE CASCADE,
+              vloga TEXT NOT NULL CHECK (vloga IN ('vodja', 'organizator'))
+            );
+
             CREATE TABLE IF NOT EXISTS ekipa (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               naziv TEXT NOT NULL,

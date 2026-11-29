@@ -85,6 +85,8 @@ app.MapGet(
         POST /api/uporabniki/prijava      - Prijava uporabnika
         POST /api/uporabniki/pozabljeno-geslo   - Zahteva za povezavo po e-posti
         POST /api/uporabniki/ponastavitev-gesla - Nastavitev novega gesla
+        GET  /api/uporabniki/profil      - Podatki lastnega profila
+        PUT  /api/uporabniki/profil      - Urejanje lastnega profila
         POST /api/uporabniki/odjava       - Odjava uporabnika
         GET  /api/uporabniki/trenutni     - Podatki prijavljenega uporabnika (zaščiteno)
         POST /api/tekmovanja/{id}/prijave - Prijava ekipe na tekmovanje (vodja ekipe)
@@ -98,6 +100,7 @@ app.MapGet("/health", () => Results.Ok("OK"));
 app.MapRegistracijaUporabnika();
 app.MapAvtentikacijaUporabnika();
 app.MapPonastavitevGesla();
+app.MapUrejanjeUporabniskegaProfila();
 app.MapPrijavaEkipe();
 
 app.Run();
