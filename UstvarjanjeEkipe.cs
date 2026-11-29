@@ -19,13 +19,7 @@ public static class UstvarjanjeEkipe
     {
         var naziv = zahteva.Naziv?.Trim();
         var sport = zahteva.Sport?.Trim();
-        var napake = new Dictionary<string, string[]>();
-        if (naziv is not { Length: >= 1 and <= 100 })
-            napake["naziv"] = ["Naziv ekipe mora imeti od 1 do 100 znakov."];
-        if (sport is not { Length: >= 1 and <= 100 })
-            napake["sport"] = ["Šport mora imeti od 1 do 100 znakov."];
-        if (zahteva.Logotip is { } logotip && !JeVeljavenLogotip(logotip))
-            napake["logotip"] = ["Logotip mora biti slika JPG ali PNG do 5 MB v obliki data URI."];
+        var napake = ValidirajPodatke(naziv, sport ?? "", zahteva.Logotip);
         if (napake.Count > 0)
             return Results.ValidationProblem(napake);
 
@@ -55,6 +49,18 @@ public static class UstvarjanjeEkipe
 
         await transakcija.CommitAsync(ct);
         return Results.Created((string?)null, new UstvarjanjeEkipeOdgovor(id, naziv!, sport!, zahteva.Logotip, vodjaId));
+    }
+
+    internal static Dictionary<string, string[]> ValidirajPodatke(string? naziv, string? sport, string? logotip)
+    {
+        var napake = new Dictionary<string, string[]>();
+        if (naziv is not { Length: >= 1 and <= 100 })
+            napake["naziv"] = ["Naziv ekipe mora imeti od 1 do 100 znakov."];
+        if (sport is not null && sport.Length is < 1 or > 100)
+            napake["sport"] = ["Šport mora imeti od 1 do 100 znakov."];
+        if (logotip is not null && !JeVeljavenLogotip(logotip))
+            napake["logotip"] = ["Logotip mora biti slika JPG ali PNG do 5 MB v obliki data URI."];
+        return napake;
     }
 
     private static bool JeVeljavenLogotip(string logotip)
