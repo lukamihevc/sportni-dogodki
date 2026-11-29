@@ -20,7 +20,7 @@ public record RegistracijaOdgovor(
 
 public static partial class RegistracijaUporabnika
 {
-    private const int MinDolzinaGesla = 8;
+    internal const int MinDolzinaGesla = 8;
     private const string PrivzetaVloga = "tekmovalec";
 
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$", RegexOptions.IgnoreCase)]
