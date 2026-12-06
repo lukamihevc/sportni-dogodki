@@ -1,0 +1,537 @@
+{
+  "info": {
+    "name": "Sportni Dogodki API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "geslo",
+      "value": "Newman-test1234"
+    }
+  ],
+  "item": [
+    {
+      "name": "API je dosegljiv",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"API je dosegljiv\", () => { pm.expect(pm.response.json()).to.equal(\"OK\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profil brez prijave",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/uporabniki/profil"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Registracija z zahtevo za vlogo vodje",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/uporabniki/registracija",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ime\": \"Ana\",\n  \"priimek\": \"Novak\",\n  \"email\": \"{{email}}\",\n  \"geslo\": \"{{geslo}}\",\n  \"potrditevGesla\": \"{{geslo}}\",\n  \"vloga\": \"vodja\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('email', `newman-${pm.variables.replaceIn('{{$guid}}')}@example.test`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Aktivna in zahtevana vloga\", () => { const u = pm.response.json(); pm.expect(u.id).to.be.a('number'); pm.expect(u.email).to.equal(pm.collectionVariables.get('email')); pm.expect(u.vloga).to.equal('tekmovalec'); pm.expect(u.zahtevanaVloga).to.equal('vodja'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Podvojena registracija",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/uporabniki/registracija",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ime\": \"Ana\",\n  \"priimek\": \"Novak\",\n  \"email\": \"{{email}}\",\n  \"geslo\": \"{{geslo}}\",\n  \"potrditevGesla\": \"{{geslo}}\",\n  \"vloga\": \"vodja\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prijava z napačnim geslom",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/uporabniki/prijava",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"geslo\": \"napacno-geslo\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prijava",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/uporabniki/prijava",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));",
+              "pm.test(\"Sejni piškotek\", () => { pm.expect(pm.response.headers.get('Set-Cookie')).to.include('SportniDogodki.Auth='); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trenutni uporabnik",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/uporabniki/trenutni"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trenutni uporabnik\", () => { const u = pm.response.json(); pm.expect(u.email).to.equal(pm.collectionVariables.get('email')); pm.expect(u.vloga).to.equal('tekmovalec'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prazno ime se zavrne",
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": "{{baseUrl}}/api/uporabniki/profil",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "ime",
+              "value": "",
+              "type": "text"
+            },
+            {
+              "key": "priimek",
+              "value": "Kovač",
+              "type": "text"
+            },
+            {
+              "key": "email",
+              "value": "{{email}}",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Napaka polja ime\", () => { pm.expect(pm.response.json().errors).to.have.property('ime'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Spremeni profil in naloži sliko",
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": "{{baseUrl}}/api/uporabniki/profil",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "ime",
+              "value": "Anja",
+              "type": "text"
+            },
+            {
+              "key": "priimek",
+              "value": "Kovač",
+              "type": "text"
+            },
+            {
+              "key": "email",
+              "value": "{{email}}",
+              "type": "text"
+            },
+            {
+              "key": "slika",
+              "type": "file",
+              "src": "tests/postman/profil.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Spremembe profila so shranjene",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/uporabniki/profil"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Spremembe profila so shranjene\", () => { const u = pm.response.json(); pm.expect(u.ime).to.equal('Anja'); pm.expect(u.priimek).to.equal('Kovač'); pm.expect(u.slika).to.match(/^data:image\\/png;base64,/); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Odstrani lastno profilno sliko",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/uporabniki/profil/slika"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profilna slika je odstranjena",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/uporabniki/profil"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Profilna slika je odstranjena\", () => { const u = pm.response.json(); pm.expect(u.slika).to.equal(null); pm.expect(u.ime).to.equal('Anja'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tekmovalec ne more ustvariti ekipe",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/ekipe",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"naziv\": \"Sokoli\",\n  \"sport\": \"Košarka\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tekmovalec ne more urejati ekipe",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/ekipe/1",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"naziv\": \"Orli\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tekmovalec ne more prijaviti ekipe",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tekmovanja/1/prijave",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ekipaId\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Neveljaven žeton za ponastavitev",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/uporabniki/ponastavitev-gesla",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"zeton\": \"neveljaven\",\n  \"geslo\": \"Novo-geslo123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Odjava",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/uporabniki/odjava"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profil po odjavi je nedostopen",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/uporabniki/profil"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

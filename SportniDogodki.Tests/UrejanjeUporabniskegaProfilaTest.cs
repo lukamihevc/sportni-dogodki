@@ -79,6 +79,20 @@ public class UrejanjeUporabniskegaProfilaTest
     }
 
     [TestMethod]
+    public async Task OdstraniLastnoProfilnoSliko()
+    {
+        await PrijaviAsync();
+        using var obrazec = Obrazec(slika: Png);
+        using var nalaganje = await _odjemalec.PutAsync(Pot, obrazec, Ct);
+        Assert.AreEqual(HttpStatusCode.NoContent, nalaganje.StatusCode);
+        Assert.IsNotNull((await PreberiAsync()).Slika);
+
+        using var izbris = await _odjemalec.DeleteAsync(Pot + "/slika", Ct);
+        Assert.AreEqual(HttpStatusCode.NoContent, izbris.StatusCode);
+        Assert.IsNull((await PreberiAsync()).Slika);
+    }
+
+    [TestMethod]
     [DataRow("profil.png", "image/png")]
     [DataRow("profil.JPG", "image/jpeg")]
     [DataRow("profil.jpeg", "image/jpeg")]
@@ -187,8 +201,10 @@ public class UrejanjeUporabniskegaProfilaTest
         using var obrazec = Obrazec();
         using var branje = await _odjemalec.GetAsync(Pot, Ct);
         using var sprememba = await _odjemalec.PutAsync(Pot, obrazec, Ct);
+        using var izbris = await _odjemalec.DeleteAsync(Pot + "/slika", Ct);
         Assert.AreEqual(HttpStatusCode.Unauthorized, branje.StatusCode);
         Assert.AreEqual(HttpStatusCode.Unauthorized, sprememba.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, izbris.StatusCode);
     }
 
     [TestMethod]
@@ -203,8 +219,10 @@ public class UrejanjeUporabniskegaProfilaTest
         using var obrazec = Obrazec();
         using var branje = await _odjemalec.GetAsync(Pot, Ct);
         using var sprememba = await _odjemalec.PutAsync(Pot, obrazec, Ct);
+        using var izbris = await _odjemalec.DeleteAsync(Pot + "/slika", Ct);
         Assert.AreEqual(HttpStatusCode.NotFound, branje.StatusCode);
         Assert.AreEqual(HttpStatusCode.NotFound, sprememba.StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, izbris.StatusCode);
     }
 
     private async Task PrijaviAsync()
