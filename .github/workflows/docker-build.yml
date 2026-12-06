@@ -60,10 +60,24 @@ jobs:
       - name: Zgradi in zaženi testni vsebnik
         run: |
           docker build --tag sportni-dogodki:functional .
-          docker run --detach --name sportni-dogodki-functional --publish 127.0.0.1:8080:8080 sportni-dogodki:functional
+          docker run --detach --name sportni-dogodki-functional \
+            --env ASPNETCORE_URLS=http://0.0.0.0:8080 \
+            --publish 127.0.0.1:8080:8080 sportni-dogodki:functional
 
       - name: Počakaj na API
-        run: curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-max-time 60 http://127.0.0.1:8080/health
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent --show-error --max-time 2 http://127.0.0.1:8080/health; then
+              exit 0
+            fi
+            if [[ "$(docker inspect --format '{{.State.Running}}' sportni-dogodki-functional)" != "true" ]]; then
+              echo "Testni vsebnik se je ustavil pred zagonom API-ja."
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "API se ni odzval na /health."
+          exit 1
 
       - name: Funkcionalni testi
         run: newman run tests/postman/SportniDogodki.postman_collection.json --env-var baseUrl=http://127.0.0.1:8080 --ignore-redirects --timeout 120000 --timeout-request 15000
