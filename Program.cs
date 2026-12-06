@@ -94,6 +94,8 @@ app.MapGet(
         POST /api/ekipe                  - Ustvarjanje ekipe (vodja ekipe)
         PUT  /api/ekipe/{id}             - Urejanje podatkov ekipe (vodja ekipe)
         POST /api/ekipe/{id}/igralci     - Dodajanje igralca (vodja ekipe)
+        GET  /ekipe/{id}/igralci         - Upravljanje igralcev (vodja ekipe)
+        DELETE /api/ekipe/{id}/igralci/{igralecId}?potrjeno=true - Odstranitev igralca
         GET  /api/uporabniki/obvestila   - Obvestila o članstvu v ekipah
         """,
         "text/plain; charset=utf-8"
@@ -110,6 +112,7 @@ app.MapPrijavaEkipe();
 app.MapUstvarjanjeEkipe();
 app.MapUrejanjePodatkovEkipe();
 app.MapDodajanjeIgralcevVEkipo();
+app.MapOdstranjevanjeIgralcevVEkipo();
 
 app.Run();
 
