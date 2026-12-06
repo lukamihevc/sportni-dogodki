@@ -87,6 +87,7 @@ app.MapGet(
         POST /api/uporabniki/ponastavitev-gesla - Nastavitev novega gesla
         GET  /api/uporabniki/profil      - Podatki lastnega profila
         PUT  /api/uporabniki/profil      - Urejanje lastnega profila
+        DELETE /api/uporabniki/profil/slika - Odstranitev lastne profilne slike
         POST /api/uporabniki/odjava       - Odjava uporabnika
         GET  /api/uporabniki/trenutni     - Podatki prijavljenega uporabnika (zaščiteno)
         POST /api/tekmovanja/{id}/prijave - Prijava ekipe na tekmovanje (vodja ekipe)

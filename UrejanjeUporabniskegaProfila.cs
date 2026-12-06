@@ -13,7 +13,19 @@ public static class UrejanjeUporabniskegaProfila
         var skupina = app.MapGroup("/api/uporabniki/profil").RequireAuthorization();
         skupina.MapGet("", PreberiProfilAsync);
         skupina.MapPut("", PosodobiProfilAsync).WithMetadata(new RequestSizeLimitAttribute(NajvecjiObrazec));
+        skupina.MapDelete("/slika", OdstraniSlikoAsync);
         return app;
+    }
+
+    private static async Task<IResult> OdstraniSlikoAsync(ClaimsPrincipal uporabnik, Baza baza, CancellationToken ct)
+    {
+        var id = long.Parse(uporabnik.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        await using var povezava = await baza.OdpriAsync(ct);
+        await using var ukaz = povezava.CreateCommand();
+        ukaz.CommandText = "UPDATE uporabnik SET slika = NULL WHERE id = @id;";
+        ukaz.Parameters.AddWithValue("@id", id);
+
+        return await ukaz.ExecuteNonQueryAsync(ct) == 0 ? Results.NotFound() : Results.NoContent();
     }
 
     internal static async Task<IResult> PreberiProfilAsync(ClaimsPrincipal uporabnik, Baza baza, CancellationToken ct)
