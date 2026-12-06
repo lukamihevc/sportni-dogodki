@@ -93,6 +93,8 @@ app.MapGet(
         POST /api/tekmovanja/{id}/prijave - Prijava ekipe na tekmovanje (vodja ekipe)
         POST /api/ekipe                  - Ustvarjanje ekipe (vodja ekipe)
         PUT  /api/ekipe/{id}             - Urejanje podatkov ekipe (vodja ekipe)
+        POST /api/ekipe/{id}/igralci     - Dodajanje igralca (vodja ekipe)
+        GET  /api/uporabniki/obvestila   - Obvestila o članstvu v ekipah
         """,
         "text/plain; charset=utf-8"
     )
@@ -107,6 +109,7 @@ app.MapUrejanjeUporabniskegaProfila();
 app.MapPrijavaEkipe();
 app.MapUstvarjanjeEkipe();
 app.MapUrejanjePodatkovEkipe();
+app.MapDodajanjeIgralcevVEkipo();
 
 app.Run();
 
