@@ -47,6 +47,16 @@ public sealed class Baza(string connectionString)
               vodja_id INTEGER NOT NULL REFERENCES uporabnik(id)
             );
 
+            CREATE TABLE IF NOT EXISTS igralec_ekipe (
+              ekipa_id INTEGER NOT NULL REFERENCES ekipa(id) ON DELETE CASCADE,
+              uporabnik_id INTEGER NOT NULL REFERENCES uporabnik(id) ON DELETE CASCADE,
+              dodan_utc TEXT NOT NULL,
+              PRIMARY KEY (ekipa_id, uporabnik_id)
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_igralec_ekipe_uporabnik
+              ON igralec_ekipe(uporabnik_id);
+
             CREATE TABLE IF NOT EXISTS tekmovanje (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               naziv TEXT NOT NULL,
