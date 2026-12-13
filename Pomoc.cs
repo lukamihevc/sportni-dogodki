@@ -6,8 +6,6 @@ public sealed record TekmovanjeInfo(
     long Id,
     string Naziv,
     long MaxEkip,
-    string Status,
-    DateTimeOffset RokPrijav,
     DateTimeOffset DatumZacetka,
     string Sistem,
     long OrganizatorId
@@ -53,8 +51,7 @@ internal static class Pomoc
     )
     {
         await using var cmd = Ukaz(connection, transakcija, """
-            SELECT id, naziv, max_ekip, status, rok_prijav, datum_zacetka,
-                   sistem, organizator_id
+            SELECT id, naziv, max_ekip, datum_zacetka, sistem, organizator_id
             FROM tekmovanje
             WHERE id = @id;
             """);
@@ -68,11 +65,9 @@ internal static class Pomoc
             r.GetInt64(0),
             r.GetString(1),
             r.GetInt64(2),
-            r.GetString(3),
-            Cas(r.GetString(4)),
-            Cas(r.GetString(5)),
-            r.GetString(6),
-            r.GetInt64(7)
+            Cas(r.GetString(3)),
+            r.GetString(4),
+            r.GetInt64(5)
         );
     }
 

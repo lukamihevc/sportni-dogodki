@@ -84,6 +84,7 @@ public class RokPrijavTests : TestnaOsnova
 
         Assert.AreEqual(200, Status(rezultat));
         var odgovor = Vrednost<RokPrijavOdgovor>(rezultat);
+        Assert.AreEqual(tekmovanje, odgovor.TekmovanjeId);
         Assert.AreEqual(rok, odgovor.RokPrijav);
         Assert.AreEqual(zacetek, odgovor.DatumZacetka);
         Assert.AreEqual(
