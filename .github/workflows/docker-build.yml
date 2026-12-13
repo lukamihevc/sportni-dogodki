@@ -22,7 +22,7 @@ jobs:
       - name: Restore
         run: dotnet restore SportniDogodki.Tests/SportniDogodki.Tests.csproj
 
-      - name: Unit testi (100 % pokritost)
+      - name: Unit testi
         run: >
           dotnet test SportniDogodki.Tests/SportniDogodki.Tests.csproj
           --no-restore
@@ -44,10 +44,97 @@ jobs:
           name: rezultati-testov
           path: TestResults
 
-  build-and-deploy:
+  functional-test:
     needs: test
+    runs-on: ubuntu-latest
+
+    env:
+      ConnectionStrings__DefaultConnection: Data Source=data/functional-tests.db
+      ASPNETCORE_ENVIRONMENT: Development
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Namesti Newman
+        run: npm install -g newman
+
+      - name: Prevedi aplikacijo
+        run: dotnet build SportniDogodki.csproj
+
+      - name: Zazeni aplikacijo
+        run: |
+          mkdir -p data
+          rm -f data/functional-tests.db
+          dotnet run --project SportniDogodki.csproj \
+            --no-build --no-launch-profile \
+            --urls http://localhost:5269 > app.log 2>&1 &
+
+          for i in {1..60}; do
+            if curl -fsS http://localhost:5269/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+
+          cat app.log
+          exit 1
+
+      - name: Pripravi testnega organizatorja
+        run: |
+          curl --fail-with-body -X POST \
+            http://localhost:5269/api/uporabniki/registracija \
+            -H "Content-Type: application/json" \
+            -d '{
+              "ime": "Test",
+              "priimek": "Organizator",
+              "email": "organizator@test.si",
+              "geslo": "Test12345!",
+              "potrditevGesla": "Test12345!"
+            }'
+
+          python3 - <<'PY'
+          import sqlite3
+
+          with sqlite3.connect("data/functional-tests.db") as db:
+              result = db.execute(
+                  "UPDATE uporabnik SET vloga = ? WHERE email = ?",
+                  ("organizator", "organizator@test.si")
+              )
+              assert result.rowcount == 1
+          PY
+
+      - name: Zazeni funkcionalne teste
+        run: |
+          mkdir -p FunctionalTestResults
+
+          newman run tests/postman/SportniDogodki_API.postman_collection.json \
+            --env-var "baseUrl=http://localhost:5269" \
+            --env-var "organizerPassword=Test12345!" \
+            --reporters cli,junit \
+            --reporter-junit-export FunctionalTestResults/rezultati.xml
+
+      - name: Shrani rezultate funkcionalnih testov
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rezultati-funkcionalnih-testov
+          path: |
+            FunctionalTestResults/
+            app.log
+
+  build:
+    needs: functional-test
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -69,6 +156,12 @@ jobs:
             lukamihevc/sportni-dogodki:latest
             lukamihevc/sportni-dogodki:${{ github.sha }}
 
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Login to Azure
         uses: azure/login@v2
         with:
