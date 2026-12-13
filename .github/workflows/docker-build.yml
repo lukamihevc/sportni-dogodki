@@ -130,8 +130,70 @@ jobs:
             FunctionalTestResults/
             app.log
 
+  functional-test-docker:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Namesti Newman
+        run: npm install --global newman@6.2.1
+
+      - name: Zgradi in zazeni testni vsebnik
+        run: |
+          docker build --tag sportni-dogodki:functional .
+          docker run --detach --name sportni-dogodki-functional \
+            --env ASPNETCORE_URLS=http://0.0.0.0:8080 \
+            --env "ConnectionStrings__DefaultConnection=Data Source=/tmp/functional-tests.db" \
+            --publish 127.0.0.1:8080:8080 sportni-dogodki:functional
+
+      - name: Pocakaj na API
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent --show-error --max-time 2 http://127.0.0.1:8080/health; then
+              exit 0
+            fi
+            if [[ "$(docker inspect --format '{{.State.Running}}' sportni-dogodki-functional)" != "true" ]]; then
+              echo "Testni vsebnik se je ustavil pred zagonom API-ja."
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "API se ni odzval na /health."
+          exit 1
+
+      - name: Funkcionalni testi
+        run: |
+          mkdir -p DockerTestResults
+
+          newman run tests/postman/SportniDogodki.postman_collection.json \
+            --env-var baseUrl=http://127.0.0.1:8080 \
+            --ignore-redirects \
+            --timeout 120000 \
+            --timeout-request 15000 \
+            --reporters cli,junit \
+            --reporter-junit-export DockerTestResults/rezultati.xml
+
+      - name: Dnevnik testnega vsebnika
+        if: always()
+        run: docker logs sportni-dogodki-functional > docker-app.log 2>&1
+
+      - name: Shrani rezultate Docker testov
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rezultati-docker-testov
+          path: |
+            DockerTestResults/
+            docker-app.log
+
   build:
-    needs: functional-test
+    needs: [functional-test, functional-test-docker]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 

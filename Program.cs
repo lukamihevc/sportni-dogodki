@@ -73,9 +73,36 @@ app.MapGet(
         /health                           - Preverjanje delovanja aplikacije
         POST /api/uporabniki/registracija - Registracija uporabnika
         POST /api/uporabniki/prijava      - Prijava uporabnika
+        POST /api/uporabniki/pozabljeno-geslo   - Zahteva za povezavo po e-posti
+        POST /api/uporabniki/ponastavitev-gesla - Nastavitev novega gesla
+        GET  /api/uporabniki/profil      - Podatki lastnega profila
+        PUT  /api/uporabniki/profil      - Urejanje lastnega profila
+        DELETE /api/uporabniki/profil/slika - Odstranitev lastne profilne slike
+        POST /api/tekmovanja             - Ustvarjanje tekmovanja
+        PUT  /api/tekmovanja/{id}        - Urejanje tekmovanja
+        DELETE /api/tekmovanja/{id}      - Brisanje tekmovanja
+        GET  /api/tekmovanja             - Pregled in filtriranje tekmovanj
         POST /api/uporabniki/odjava       - Odjava uporabnika
         GET  /api/uporabniki/trenutni     - Podatki prijavljenega uporabnika (zaščiteno)
         POST /api/tekmovanja/{id}/prijave - Prijava ekipe na tekmovanje (vodja ekipe)
+        DELETE /api/tekmovanja/{id}/prijave/{prijavaId} - Preklic prijave (vodja ekipe)
+        GET  /api/obvestila               - Obvestila prijavljenega uporabnika (zaščiteno)
+        GET  /api/tekmovanja/{id}/prijave - Pregled prijavljenih ekip (organizator)
+        PUT  /api/tekmovanja/{id}/prijave/{prijavaId}/odlocitev - Potrditev/zavrnitev prijave (organizator)
+        PUT  /api/tekmovanja/{id}/rok-prijav - Nastavitev roka prijav (organizator)
+        PUT  /api/tekmovanja/{id}/sistem  - Sistem tekmovanja: liga / izlocanje (organizator)
+        POST /api/tekmovanja/{id}/razpored - Samodejno ustvarjanje razporeda (organizator)
+        GET  /api/tekmovanja/{id}/razpored - Razpored tekem (javno)
+        PUT  /api/tekme/{id}              - Ročno urejanje tekme (organizator)
+        GET  /api/tekme/{id}              - Podrobnosti tekme (javno)
+        GET  /api/ekipe/{id}/tekme        - Prihajajoče tekme ekipe (zaščiteno)
+        POST /api/ekipe                  - Ustvarjanje ekipe (vodja ekipe)
+        PUT  /api/ekipe/{id}             - Urejanje podatkov ekipe (vodja ekipe)
+        POST /api/ekipe/{id}/igralci     - Dodajanje igralca (vodja ekipe)
+        GET  /api/ekipe/{id}/igralci     - Seznam članov lastne ekipe
+        GET  /ekipe/{id}/igralci         - Upravljanje igralcev (vodja ekipe)
+        DELETE /api/ekipe/{id}/igralci/{igralecId}?potrjeno=true - Odstranitev igralca
+        GET  /api/uporabniki/obvestila   - Obvestila o članstvu v ekipah
         """,
         "text/plain; charset=utf-8"
     )
@@ -85,9 +112,24 @@ app.MapGet("/health", () => Results.Ok("OK"));
 
 app.MapRegistracijaUporabnika();
 app.MapAvtentikacijaUporabnika();
+app.MapPonastavitevGesla();
+app.MapUrejanjeUporabniskegaProfila();
 app.MapPrijavaEkipe();
 app.MapUpravljanjeTekmovanj();
-app.MapPonastavitevGesla();
+app.MapPreklicPrijave();
+app.MapObvestila();
+app.MapPregledPrijav();
+app.MapOdlocitevPrijave();
+app.MapRokPrijav();
+app.MapSistemTekmovanja();
+app.MapRazpored();
+app.MapUrejanjeTekme();
+app.MapTekme();
+app.MapUstvarjanjeEkipe();
+app.MapUrejanjePodatkovEkipe();
+app.MapDodajanjeIgralcevVEkipo();
+app.MapOdstranjevanjeIgralcevVEkipo();
+app.MapPregledClanovEkipe();
 
 app.Run();
 

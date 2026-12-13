@@ -10,7 +10,8 @@ public record TrenutniUporabnikOdgovor(
     string Ime,
     string Priimek,
     string Email,
-    string Vloga
+    string Vloga,
+    string? Slika = null
 );
 
 public static class AvtentikacijaUporabnika
@@ -120,14 +121,6 @@ public static class AvtentikacijaUporabnika
         return Results.Ok(new { sporocilo = "Uspešno ste se odjavili." });
     }
 
-    internal static IResult TrenutniAsync(ClaimsPrincipal user)
-    {
-        var id = long.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var email = user.FindFirstValue(ClaimTypes.Email)!;
-        var ime = user.FindFirstValue(ClaimTypes.GivenName)!;
-        var priimek = user.FindFirstValue(ClaimTypes.Surname)!;
-        var vloga = user.FindFirstValue(ClaimTypes.Role)!;
-
-        return Results.Ok(new TrenutniUporabnikOdgovor(id, ime, priimek, email, vloga));
-    }
+    internal static Task<IResult> TrenutniAsync(ClaimsPrincipal user, Baza baza, CancellationToken ct) =>
+        UrejanjeUporabniskegaProfila.PreberiProfilAsync(user, baza, ct);
 }

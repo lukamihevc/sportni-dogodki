@@ -36,11 +36,26 @@ public sealed class Baza(string connectionString)
               zeton_velja_do TEXT
             );
 
+            CREATE TABLE IF NOT EXISTS zahteva_za_vlogo (
+              uporabnik_id INTEGER PRIMARY KEY REFERENCES uporabnik(id) ON DELETE CASCADE,
+              vloga TEXT NOT NULL CHECK (vloga IN ('vodja', 'organizator'))
+            );
+
             CREATE TABLE IF NOT EXISTS ekipa (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               naziv TEXT NOT NULL,
               vodja_id INTEGER NOT NULL REFERENCES uporabnik(id)
             );
+
+            CREATE TABLE IF NOT EXISTS igralec_ekipe (
+              ekipa_id INTEGER NOT NULL REFERENCES ekipa(id) ON DELETE CASCADE,
+              uporabnik_id INTEGER NOT NULL REFERENCES uporabnik(id) ON DELETE CASCADE,
+              dodan_utc TEXT NOT NULL,
+              PRIMARY KEY (ekipa_id, uporabnik_id)
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_igralec_ekipe_uporabnik
+              ON igralec_ekipe(uporabnik_id);
 
             CREATE TABLE IF NOT EXISTS tekmovanje (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -48,13 +63,20 @@ public sealed class Baza(string connectionString)
               max_ekip INTEGER NOT NULL CHECK (max_ekip > 0),
               status TEXT NOT NULL DEFAULT 'odprto'
                 CHECK (status IN ('odprto', 'zaprto')),
-              sport TEXT NOT NULL DEFAULT '',
+
+                           sport TEXT NOT NULL DEFAULT '',
               vrsta_tekmovanja TEXT NOT NULL DEFAULT '',
               datum TEXT NOT NULL DEFAULT '',
               ura TEXT NOT NULL DEFAULT '',
               lokacija TEXT NOT NULL DEFAULT '',
               pravila TEXT NOT NULL DEFAULT '',
-              pogoji TEXT NOT NULL DEFAULT ''
+              pogoji TEXT NOT NULL DEFAULT '',
+              rok_prijav TEXT NOT NULL,
+              datum_zacetka TEXT NOT NULL,
+              sistem TEXT NOT NULL DEFAULT 'liga'
+                CHECK (sistem IN ('liga', 'izlocanje')),
+              organizator_id INTEGER NOT NULL REFERENCES uporabnik(id)
+
             );
 
             CREATE TABLE IF NOT EXISTS prijava_ekipe (
@@ -62,50 +84,99 @@ public sealed class Baza(string connectionString)
               ekipa_id INTEGER NOT NULL REFERENCES ekipa(id),
               tekmovanje_id INTEGER NOT NULL REFERENCES tekmovanje(id),
               status TEXT NOT NULL
-                CHECK (status IN ('V obdelavi', 'Potrjena', 'Zavrnjena')),
+                CHECK (status IN ('V obdelavi', 'Potrjeno', 'Zavrnjeno')),
               datum_prijave TEXT NOT NULL,
+              razlog_zavrnitve TEXT,
               UNIQUE (ekipa_id, tekmovanje_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS obvestilo (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              uporabnik_id INTEGER NOT NULL REFERENCES uporabnik(id),
+              vsebina TEXT NOT NULL,
+              ustvarjeno TEXT NOT NULL,
+              prebrano INTEGER NOT NULL DEFAULT 0
+            );
+
+            -- prost_krog = 1: ekipa v tem krogu ne igra (gostujoca_ekipa_id je NULL)
+            -- domaca/gostujoca NULL v kasnejsih krogih izlocanja: ekipa se ni znana
+            CREATE TABLE IF NOT EXISTS tekma (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              tekmovanje_id INTEGER NOT NULL REFERENCES tekmovanje(id),
+              krog INTEGER NOT NULL,
+              domaca_ekipa_id INTEGER REFERENCES ekipa(id),
+              gostujoca_ekipa_id INTEGER REFERENCES ekipa(id),
+              zacetek TEXT,
+              lokacija TEXT,
+              prost_krog INTEGER NOT NULL DEFAULT 0,
+              odigrana INTEGER NOT NULL DEFAULT 0
             );
             """;
         await command.ExecuteNonQueryAsync();
-        var stolpci = new Dictionary<string, string>
-{
-    ["sport"] = "TEXT NOT NULL DEFAULT ''",
-    ["vrsta_tekmovanja"] = "TEXT NOT NULL DEFAULT ''",
-    ["datum"] = "TEXT NOT NULL DEFAULT ''",
-    ["ura"] = "TEXT NOT NULL DEFAULT ''",
-    ["lokacija"] = "TEXT NOT NULL DEFAULT ''",
-    ["pravila"] = "TEXT NOT NULL DEFAULT ''",
-    ["pogoji"] = "TEXT NOT NULL DEFAULT ''"
-};
-
-foreach (var stolpec in stolpci)
-{
-    await using var preveri = connection.CreateCommand();
-    preveri.CommandText = "PRAGMA table_info(tekmovanje);";
-
-    var obstaja = false;
-
-    await using (var reader = await preveri.ExecuteReaderAsync())
-    {
-        while (await reader.ReadAsync())
+        var stolpciTekmovanja = new Dictionary<string, string>
         {
-            if (reader.GetString(1) == stolpec.Key)
+            ["sport"] = "TEXT NOT NULL DEFAULT ''",
+            ["vrsta_tekmovanja"] = "TEXT NOT NULL DEFAULT ''",
+            ["datum"] = "TEXT NOT NULL DEFAULT ''",
+            ["ura"] = "TEXT NOT NULL DEFAULT ''",
+            ["lokacija"] = "TEXT NOT NULL DEFAULT ''",
+            ["pravila"] = "TEXT NOT NULL DEFAULT ''",
+            ["pogoji"] = "TEXT NOT NULL DEFAULT ''"
+        };
+
+        foreach (var stolpec in stolpciTekmovanja)
+        {
+            await using var preveri = connection.CreateCommand();
+            preveri.CommandText = "PRAGMA table_info(tekmovanje);";
+
+            var obstaja = false;
+
+            await using (var reader = await preveri.ExecuteReaderAsync())
             {
-                obstaja = true;
-                break;
+                while (await reader.ReadAsync())
+                {
+                    if (reader.GetString(1) == stolpec.Key)
+                    {
+                        obstaja = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!obstaja)
+            {
+                await using var dodaj = connection.CreateCommand();
+                dodaj.CommandText =
+                    $"ALTER TABLE tekmovanje ADD COLUMN {stolpec.Key} {stolpec.Value};";
+
+                await dodaj.ExecuteNonQueryAsync();
             }
         }
-    }
 
-    if (!obstaja)
-    {
-        await using var dodaj = connection.CreateCommand();
-        dodaj.CommandText =
-            $"ALTER TABLE tekmovanje ADD COLUMN {stolpec.Key} {stolpec.Value};";
+        await using var transakcija = connection.BeginTransaction();
+        command.Transaction = transakcija;
+        command.CommandText = "PRAGMA table_info(ekipa);";
 
-        await dodaj.ExecuteNonQueryAsync();
-    }
-}
+        var stolpci = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        await using (var vrstice = await command.ExecuteReaderAsync())
+        {
+            while (await vrstice.ReadAsync())
+                stolpci.Add(vrstice.GetString(1));
+        }
+
+        if (!stolpci.Contains("sport"))
+        {
+            command.CommandText = "ALTER TABLE ekipa ADD COLUMN sport TEXT;";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        if (!stolpci.Contains("logotip"))
+        {
+            command.CommandText = "ALTER TABLE ekipa ADD COLUMN logotip TEXT;";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        await transakcija.CommitAsync();
     }
 }
