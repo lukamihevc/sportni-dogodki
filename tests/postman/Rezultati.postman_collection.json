@@ -1,0 +1,1119 @@
+{
+  "info": {
+    "name": "Športni dogodki UZ-31–40",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "UZ-31 Brez prijave",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tekme/1/rezultat",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domaci\": 3,\n  \"gosti\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prijava osebe 5",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/uporabniki/prijava",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"uz5@example.test\",\n  \"geslo\": \"Newman-test1234\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-31 Tekma 1 • 3:1 tekmovalec",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tekme/1/rezultat",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domaci\": 3,\n  \"gosti\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prijava osebe 1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/uporabniki/prijava",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"uz1@example.test\",\n  \"geslo\": \"Newman-test1234\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-31 Tekma 1 • 3:1 še ni odigrana",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tekme/1/rezultat",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domaci\": 3,\n  \"gosti\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-40 Sprememba termina",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/tekme/1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"zacetek\": \"2020-02-01T11:00:00Z\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-31 Potrdi odigrano tekmo",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/tekme/1/odigrana"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-31 Tekma 1 • -1:1 ",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tekme/1/rezultat",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domaci\": -1,\n  \"gosti\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-31 Nepopoln izid",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tekme/1/rezultat",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domaci\": 3\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-33 Izida še ni",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tekmovanja/1/rezultati"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x).to.eql([]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-31 Tekma 1 • 3:1 ",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tekme/1/rezultat",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domaci\": 3,\n  \"gosti\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x).to.eql({domaci:3,gosti:1});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-31 Tekma 1 • 3:1 podvojen vnos",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tekme/1/rezultat",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domaci\": 3,\n  \"gosti\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-36 Liga še traja",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tekmovanja/1/zmagovalec"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-38 Ekipa brez tekem",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/ekipe/3/statistika"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x).to.include({tekme:0,zmage:0,porazi:0,remiji:0,dani:0,prejeti:0});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-39 Prazna zgodovina",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/ekipe/3/zgodovina"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x).to.eql([]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-34 Točke po prvi zmagi",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tekmovanja/1/lestvica"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x[0]).to.include({ekipaId:1,tocke:3});",
+              "    pm.expect(x.find(e=>e.ekipaId===2).tocke).to.equal(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-31 Tekma 2 • 4:0 ",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tekme/2/rezultat",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domaci\": 4,\n  \"gosti\": 0\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x).to.eql({domaci:4,gosti:0});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-35 Razlika v golih",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tekmovanja/1/lestvica"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x.map(e=>e.ekipaId)).to.eql([3,1,2]);",
+              "    pm.expect(x.map(e=>e.razlika)).to.eql([4,2,-6]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-31 Tekma 3 • 1:1 ",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tekme/3/rezultat",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domaci\": 1,\n  \"gosti\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x).to.eql({domaci:1,gosti:1});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-34 Remi obema doda točko",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tekmovanja/1/lestvica"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x.map(e=>e.tocke)).to.eql([4,4,0]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-32 Tekma 1 • 5:0 ",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/tekme/1/rezultat",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domaci\": 5,\n  \"gosti\": 0\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x).to.eql({domaci:5,gosti:0});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-32 Popravek spremeni vodilnega",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tekmovanja/1/lestvica"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x[0]).to.include({ekipaId:1,razlika:5,tocke:4});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-37 Igralec 7, zadetki 5",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/tekme/1/strelci",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"ekipaId\": 1,\n    \"igralecId\": 7,\n    \"goli\": 5\n  }\n]"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-37 Igralec 5, zadetki 4",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/tekme/1/strelci",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"ekipaId\": 1,\n    \"igralecId\": 5,\n    \"goli\": 4\n  }\n]"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-37 Igralec 5, zadetki 5",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/tekme/1/strelci",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"ekipaId\": 1,\n    \"igralecId\": 5,\n    \"goli\": 5\n  }\n]"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-37 Lestvica strelcev",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tekmovanja/1/strelci"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x).to.have.length(1);",
+              "    pm.expect(x[0]).to.include({igralecId:5,goli:5});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-36 Zmagovalec lige",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tekmovanja/1/zmagovalec"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x.naziv).to.equal(\"Alfa\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-31 Tekma 4 • 1:1 remi v finalu",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tekme/4/rezultat",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domaci\": 1,\n  \"gosti\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-31 Tekma 4 • 0:2 ",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tekme/4/rezultat",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domaci\": 0,\n  \"gosti\": 2\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x).to.eql({domaci:0,gosti:2});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-36 Zmagovalec finala",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tekmovanja/2/zmagovalec"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x.naziv).to.equal(\"Beta\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Odjava organizatorja",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/uporabniki/odjava"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-33 Javni rezultati brez prijave",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tekmovanja/1/rezultati"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x).to.have.length(3);",
+              "    pm.expect(x.find(e=>e.tekmaId===1)).to.include({domaca:\"Alfa\",gostujoca:\"Beta\",domaci:5,gosti:0});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-38 Seštevek obeh tekmovanj",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/ekipe/1/statistika"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x).to.include({tekme:3,zmage:1,remiji:1,porazi:1,dani:6,prejeti:3});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-39 Najnovejše najprej",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/ekipe/1/zgodovina"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x.map(e=>e.tekmaId)).to.eql([4,3,1]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-39 Samo liga",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/ekipe/1/zgodovina?tekmovanjeId=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x.map(e=>e.tekmaId)).to.eql([3,1]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prijava osebe 5",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/uporabniki/prijava",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"uz5@example.test\",\n  \"geslo\": \"Newman-test1234\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-40 Obvestila osebe 5",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/obvestila"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    const prva=x.filter(o=>o.vsebina.includes('#1:'));",
+              "    pm.expect(prva).to.have.length(3);",
+              "    pm.expect(prva.some(o=>o.vsebina.includes(\"termin\"))).to.be.true;",
+              "    pm.expect(prva.some(o=>o.vsebina.includes(\"3:1\"))).to.be.true;",
+              "    pm.collectionVariables.set(\"moje\",prva[0].id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-40 Označi kot prebrano",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/obvestila/{{moje}}/prebrano"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-40 Prebrano ostane shranjeno",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/obvestila"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x.find(o=>o.id===Number(pm.collectionVariables.get(\"moje\"))).prebrano).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prijava osebe 6",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/uporabniki/prijava",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"uz6@example.test\",\n  \"geslo\": \"Newman-test1234\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-40 Obvestila osebe 6",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/obvestila"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    const prva=x.filter(o=>o.vsebina.includes('#1:'));",
+              "    pm.expect(prva).to.have.length(3);",
+              "    pm.expect(prva.some(o=>o.vsebina.includes(\"termin\"))).to.be.true;",
+              "    pm.expect(prva.some(o=>o.vsebina.includes(\"3:1\"))).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-40 Tuje obvestilo",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/obvestila/{{moje}}/prebrano"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prijava osebe 7",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/uporabniki/prijava",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"uz7@example.test\",\n  \"geslo\": \"Newman-test1234\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "UZ-40 Obvestila osebe 7",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/obvestila"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Vsebina in poslovna pravila\", function () {",
+              "    const x = pm.response.json();",
+              "    pm.expect(x.some(o=>o.vsebina.includes(\"#1:\"))).to.be.false;",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

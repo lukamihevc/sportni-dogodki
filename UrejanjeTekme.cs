@@ -43,6 +43,7 @@ public static class UrejanjeTekme
         if (napaka is not null)
             return napaka;
 
+        if (tekma.Odigrana) return Results.Conflict();
         if (tekma.ProstKrog)
             return Pomoc.Napaka(
                 StatusCodes.Status409Conflict,
@@ -75,7 +76,7 @@ public static class UrejanjeTekme
         await using (var cmd = Pomoc.Ukaz(connection, null, """
             UPDATE tekma
             SET domaca_ekipa_id = @d, gostujoca_ekipa_id = @g, zacetek = @z, lokacija = @l
-            WHERE id = @id;
+            WHERE id = @id AND odigrana = 0;
             """))
         {
             cmd.Parameters.AddWithValue("@d", (object?)domaca ?? DBNull.Value);
@@ -83,7 +84,7 @@ public static class UrejanjeTekme
             cmd.Parameters.AddWithValue("@z", (object?)zacetek?.ToString("O") ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@l", (object?)lokacija ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@id", tekmaId);
-            await cmd.ExecuteNonQueryAsync(ct);
+            if (await cmd.ExecuteNonQueryAsync(ct) == 0) return Results.Conflict();
         }
 
         // Opozorila: druge tekme istih ekip, ki se časovno prekrivajo s to tekmo

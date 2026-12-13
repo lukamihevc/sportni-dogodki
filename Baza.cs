@@ -111,7 +111,43 @@ public sealed class Baza(string connectionString)
               prost_krog INTEGER NOT NULL DEFAULT 0,
               odigrana INTEGER NOT NULL DEFAULT 0
             );
-            """;
+
+            CREATE TABLE IF NOT EXISTS rezultat (
+              tekma_id INTEGER PRIMARY KEY REFERENCES tekma(id),
+              domaci INTEGER NOT NULL CHECK(domaci>=0),
+              gosti INTEGER NOT NULL CHECK(gosti>=0)
+            );
+            CREATE TABLE IF NOT EXISTS popravek (
+              id INTEGER PRIMARY KEY,
+              tekma_id INTEGER NOT NULL REFERENCES rezultat(tekma_id),
+              uporabnik_id INTEGER NOT NULL REFERENCES uporabnik(id),
+              cas TEXT NOT NULL, prej TEXT NOT NULL, potem TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS strelec (
+              tekma_id INTEGER NOT NULL REFERENCES rezultat(tekma_id),
+              ekipa_id INTEGER NOT NULL REFERENCES ekipa(id),
+              igralec_id INTEGER NOT NULL REFERENCES uporabnik(id),
+              goli INTEGER NOT NULL CHECK(goli>0),
+              PRIMARY KEY(tekma_id, igralec_id)
+            );
+
+            CREATE VIEW IF NOT EXISTS izidi AS
+            SELECT t.id AS tekmaId, t.tekmovanje_id AS tekmovanjeId, t.zacetek, t.krog,
+                   d.id AS domacaId, d.naziv AS domaca, g.id AS gostujocaId, g.naziv AS gostujoca,
+                   r.domaci, r.gosti
+            FROM tekma t JOIN rezultat r ON r.tekma_id=t.id
+            JOIN ekipa d ON d.id=t.domaca_ekipa_id JOIN ekipa g ON g.id=t.gostujoca_ekipa_id
+            WHERE t.odigrana=1 AND t.prost_krog=0;
+
+            CREATE VIEW IF NOT EXISTS nastopi AS
+            SELECT tekmovanjeId, domacaId AS ekipaId, domaci AS dani, gosti AS prejeti FROM izidi
+            UNION ALL
+            SELECT tekmovanjeId, gostujocaId, gosti, domaci FROM izidi;
+
+            CREATE VIEW IF NOT EXISTS udelezeni AS
+            SELECT id AS ekipa, vodja_id AS oseba FROM ekipa
+            UNION SELECT ekipa_id, uporabnik_id FROM igralec_ekipe;
+            """ + "\n" + ObvestilaTekem.Termin;
         await command.ExecuteNonQueryAsync();
         var stolpciTekmovanja = new Dictionary<string, string>
         {
