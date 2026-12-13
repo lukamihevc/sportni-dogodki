@@ -63,11 +63,20 @@ public sealed class Baza(string connectionString)
               max_ekip INTEGER NOT NULL CHECK (max_ekip > 0),
               status TEXT NOT NULL DEFAULT 'odprto'
                 CHECK (status IN ('odprto', 'zaprto')),
+
+                           sport TEXT NOT NULL DEFAULT '',
+              vrsta_tekmovanja TEXT NOT NULL DEFAULT '',
+              datum TEXT NOT NULL DEFAULT '',
+              ura TEXT NOT NULL DEFAULT '',
+              lokacija TEXT NOT NULL DEFAULT '',
+              pravila TEXT NOT NULL DEFAULT '',
+              pogoji TEXT NOT NULL DEFAULT '',
               rok_prijav TEXT NOT NULL,
               datum_zacetka TEXT NOT NULL,
               sistem TEXT NOT NULL DEFAULT 'liga'
                 CHECK (sistem IN ('liga', 'izlocanje')),
               organizator_id INTEGER NOT NULL REFERENCES uporabnik(id)
+
             );
 
             CREATE TABLE IF NOT EXISTS prijava_ekipe (
@@ -104,11 +113,52 @@ public sealed class Baza(string connectionString)
             );
             """;
         await command.ExecuteNonQueryAsync();
+        var stolpciTekmovanja = new Dictionary<string, string>
+        {
+            ["sport"] = "TEXT NOT NULL DEFAULT ''",
+            ["vrsta_tekmovanja"] = "TEXT NOT NULL DEFAULT ''",
+            ["datum"] = "TEXT NOT NULL DEFAULT ''",
+            ["ura"] = "TEXT NOT NULL DEFAULT ''",
+            ["lokacija"] = "TEXT NOT NULL DEFAULT ''",
+            ["pravila"] = "TEXT NOT NULL DEFAULT ''",
+            ["pogoji"] = "TEXT NOT NULL DEFAULT ''"
+        };
+
+        foreach (var stolpec in stolpciTekmovanja)
+        {
+            await using var preveri = connection.CreateCommand();
+            preveri.CommandText = "PRAGMA table_info(tekmovanje);";
+
+            var obstaja = false;
+
+            await using (var reader = await preveri.ExecuteReaderAsync())
+            {
+                while (await reader.ReadAsync())
+                {
+                    if (reader.GetString(1) == stolpec.Key)
+                    {
+                        obstaja = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!obstaja)
+            {
+                await using var dodaj = connection.CreateCommand();
+                dodaj.CommandText =
+                    $"ALTER TABLE tekmovanje ADD COLUMN {stolpec.Key} {stolpec.Value};";
+
+                await dodaj.ExecuteNonQueryAsync();
+            }
+        }
 
         await using var transakcija = connection.BeginTransaction();
         command.Transaction = transakcija;
         command.CommandText = "PRAGMA table_info(ekipa);";
+
         var stolpci = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         await using (var vrstice = await command.ExecuteReaderAsync())
         {
             while (await vrstice.ReadAsync())
@@ -120,11 +170,13 @@ public sealed class Baza(string connectionString)
             command.CommandText = "ALTER TABLE ekipa ADD COLUMN sport TEXT;";
             await command.ExecuteNonQueryAsync();
         }
+
         if (!stolpci.Contains("logotip"))
         {
             command.CommandText = "ALTER TABLE ekipa ADD COLUMN logotip TEXT;";
             await command.ExecuteNonQueryAsync();
         }
+
         await transakcija.CommitAsync();
     }
 }

@@ -1,0 +1,1425 @@
+{
+  "info": {
+    "_postman_id": "001052c4-fa6e-42a0-a0ec-b6ee6730de7d",
+    "name": "Sportni dogodki – funkcionalni testi",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Registracija uporabnika",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.collectionVariables.set(\"testEmail\", \"postman.\" + pm.variables.replaceIn(\"{{$guid}}\") + \"@example.com\");",
+              "pm.collectionVariables.unset(\"tekmovanjeId\");",
+              "})();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Registracija vrne status 201\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test(\"Odgovor vsebuje pravilne podatke\", function () {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.expect(data.id).to.be.a(\"number\");",
+              "    pm.expect(data.ime).to.eql(\"Postman\");",
+              "    pm.expect(data.priimek).to.eql(\"Test\");",
+              "    pm.expect(data.email).to.eql(pm.collectionVariables.get(\"testEmail\"));",
+              "    pm.expect(data.vloga).to.eql(\"tekmovalec\");",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"ime\": \"Postman\",\r\n  \"priimek\": \"Test\",\r\n  \"email\": \"{{testEmail}}\",\r\n  \"geslo\": \"TestGeslo123!\",\r\n  \"potrditevGesla\": \"TestGeslo123!\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/uporabniki/registracija",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uporabniki",
+            "registracija"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Registracija – napačen email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Neveljaven email vrne status 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Odgovor vsebuje napako validacije\", function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.errors).to.have.property(\"email\");",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"ime\": \"Test\",\r\n  \"priimek\": \"Napaka\",\r\n  \"email\": \"napacen-email\",\r\n  \"geslo\": \"TestGeslo123!\",\r\n  \"potrditevGesla\": \"TestGeslo123!\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/uporabniki/registracija",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uporabniki",
+            "registracija"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Registracija – podvojen email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Podvojen email vrne status 409\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});",
+              "",
+              "pm.test(\"Odgovor vsebuje ustrezno sporočilo\", function () {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.expect(data.detail).to.include(\"že registriran\");",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"ime\": \"Postman\",\r\n  \"priimek\": \"Test\",\r\n  \"email\": \"{{testEmail}}\",\r\n  \"geslo\": \"TestGeslo123!\",\r\n  \"potrditevGesla\": \"TestGeslo123!\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/uporabniki/registracija",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uporabniki",
+            "registracija"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Prijava organizatorja",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Prijava organizatorja je uspesna\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{organizerEmail}}\",\n  \"geslo\": \"{{organizerPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/uporabniki/prijava",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uporabniki",
+            "prijava"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "1 – Preverjanje prijavljenega organizatorja",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/uporabniki/trenutni",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uporabniki",
+            "trenutni"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Prijavljen je organizator\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().vloga).to.eql(\"organizator\");",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Ustvarjanje dogodka",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "const data = pm.response.json();",
+              "const zahteva = JSON.parse(pm.request.body.raw);",
+              "",
+              "pm.test(\"11 - Ustvarjanje sportnega dogodka\", function () {",
+              "    pm.response.to.have.status(201);",
+              "    pm.expect(data.id).to.be.a(\"number\");",
+              "    pm.expect(data.id).to.be.above(0);",
+              "    pm.expect(data.naziv).to.eql(zahteva.naziv);",
+              "    pm.expect(data.status).to.eql(\"odprto\");",
+              "});",
+              "",
+              "pm.test(\"14 - Dolocitev sporta in vrste tekmovanja\", function () {",
+              "    pm.expect(data.sport).to.eql(zahteva.sport);",
+              "    pm.expect(data.vrstaTekmovanja).to.eql(zahteva.vrstaTekmovanja);",
+              "});",
+              "",
+              "pm.test(\"15 - Dolocitev datuma in ure\", function () {",
+              "    pm.expect(data.datum).to.eql(zahteva.datum);",
+              "    pm.expect(data.ura).to.eql(zahteva.ura);",
+              "});",
+              "",
+              "pm.test(\"16 - Dolocitev lokacije\", function () {",
+              "    pm.expect(data.lokacija).to.eql(zahteva.lokacija);",
+              "});",
+              "",
+              "pm.test(\"17 - Najvecje stevilo ekip\", function () {",
+              "    pm.expect(data.maxEkip).to.eql(zahteva.maxEkip);",
+              "});",
+              "",
+              "pm.test(\"18 - Pravila in pogoji sodelovanja\", function () {",
+              "    pm.expect(data.pravila).to.eql(zahteva.pravila);",
+              "    pm.expect(data.pogoji).to.eql(zahteva.pogoji);",
+              "});",
+              "",
+              "if (pm.response.code === 201) {",
+              "    pm.collectionVariables.set(\"tekmovanjeId\", data.id);",
+              "}",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"naziv\": \"Nogometni turnir Maribor\",\r\n  \"sport\": \"Nogomet\",\r\n  \"vrstaTekmovanja\": \"Turnir\",\r\n  \"datum\": \"2026-12-15\",\r\n  \"ura\": \"10:00\",\r\n  \"lokacija\": \"Maribor\",\r\n  \"maxEkip\": 8,\r\n  \"pravila\": \"Igra se po pravilih FIFA.\",\r\n  \"pogoji\": \"Ekipa mora imeti najmanj 5 igralcev.\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "19 – pregled vseh objavljenih dogodkov",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"19 - Uspesen pregled dogodkov\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"Odgovor je seznam dogodkov\", function () {",
+              "    pm.expect(data).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Seznam vsebuje ustvarjeni dogodek\", function () {",
+              "    const id = Number(pm.collectionVariables.get(\"tekmovanjeId\"));",
+              "    pm.expect(data.some(dogodek => dogodek.id === id)).to.be.true;",
+              "});",
+              "",
+              "pm.test(\"Prikazani so samo odprti dogodki\", function () {",
+              "    data.forEach(dogodek => {",
+              "        pm.expect(dogodek.status).to.eql(\"odprto\");",
+              "    });",
+              "});",
+              "",
+              "pm.test(\"Dogodki vsebujejo vse zahtevane podatke\", function () {",
+              "    data.forEach(dogodek => {",
+              "        pm.expect(dogodek).to.have.all.keys(",
+              "            \"id\", \"naziv\", \"sport\", \"vrstaTekmovanja\",",
+              "            \"datum\", \"ura\", \"lokacija\", \"maxEkip\",",
+              "            \"pravila\", \"pogoji\", \"status\"",
+              "        );",
+              "    });",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "20.1 – Iskanje po nazivu",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Iskanje vrne status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"Odgovor je seznam dogodkov\", function () {",
+              "    pm.expect(data).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Iskanje vrne vsaj en dogodek\", function () {",
+              "    pm.expect(data.length).to.be.greaterThan(0);",
+              "});",
+              "",
+              "pm.test(\"Vsi dogodki vsebujejo iskani naziv\", function () {",
+              "    data.forEach(dogodek => {",
+              "        pm.expect(dogodek.naziv.toLowerCase())",
+              "            .to.include(\"turnir\");",
+              "    });",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja?iskanje=turnir",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ],
+          "query": [
+            {
+              "key": "iskanje",
+              "value": "turnir"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "20.2 – Filtriranje po športu",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Filtriranje vrne status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"Odgovor je seznam dogodkov\", function () {",
+              "    pm.expect(data).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Obstaja vsaj en nogometni dogodek\", function () {",
+              "    pm.expect(data.length).to.be.greaterThan(0);",
+              "});",
+              "",
+              "pm.test(\"Vsi dogodki imajo sport Nogomet\", function () {",
+              "    data.forEach(dogodek => {",
+              "        pm.expect(dogodek.sport).to.eql(\"Nogomet\");",
+              "    });",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja?sport=Nogomet",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ],
+          "query": [
+            {
+              "key": "sport",
+              "value": "Nogomet"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "20.3 – Filtriranje po vrsti tekmovanja",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Filtriranje vrne status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"Odgovor je seznam dogodkov\", function () {",
+              "    pm.expect(data).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Obstaja vsaj en turnir\", function () {",
+              "    pm.expect(data.length).to.be.greaterThan(0);",
+              "});",
+              "",
+              "pm.test(\"Vsi dogodki so vrste Turnir\", function () {",
+              "    data.forEach(dogodek => {",
+              "        pm.expect(dogodek.vrstaTekmovanja).to.eql(\"Turnir\");",
+              "    });",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja?vrstaTekmovanja=Turnir",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ],
+          "query": [
+            {
+              "key": "vrstaTekmovanja",
+              "value": "Turnir"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "20.4 – Filtriranje po lokaciji",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Filtriranje vrne status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"Odgovor je seznam dogodkov\", function () {",
+              "    pm.expect(data).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Obstaja vsaj en dogodek v Mariboru\", function () {",
+              "    pm.expect(data.length).to.be.greaterThan(0);",
+              "});",
+              "",
+              "pm.test(\"Vsi dogodki ustrezajo lokaciji Maribor\", function () {",
+              "    data.forEach(dogodek => {",
+              "        pm.expect(dogodek.lokacija.toLowerCase())",
+              "            .to.include(\"maribor\");",
+              "    });",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja?lokacija=Maribor",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ],
+          "query": [
+            {
+              "key": "lokacija",
+              "value": "Maribor"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "20.5 – Filtriranje po datumu",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Filtriranje vrne status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"Odgovor je seznam dogodkov\", function () {",
+              "    pm.expect(data).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Obstaja vsaj en dogodek na izbrani datum\", function () {",
+              "    pm.expect(data.length).to.be.greaterThan(0);",
+              "});",
+              "",
+              "pm.test(\"Vsi dogodki imajo pravilen datum\", function () {",
+              "    data.forEach(dogodek => {",
+              "        pm.expect(dogodek.datum).to.eql(\"2026-12-15\");",
+              "    });",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja?datum=2026-12-15",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ],
+          "query": [
+            {
+              "key": "datum",
+              "value": "2026-12-15"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "20.6 – Kombinacija več filtrov",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Filtriranje vrne status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"Odgovor je seznam dogodkov\", function () {",
+              "    pm.expect(data).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Obstaja vsaj en ustrezen dogodek\", function () {",
+              "    pm.expect(data.length).to.be.greaterThan(0);",
+              "});",
+              "",
+              "pm.test(\"Vsi dogodki ustrezajo vsem filtrom\", function () {",
+              "    data.forEach(dogodek => {",
+              "        pm.expect(dogodek.sport).to.eql(\"Nogomet\");",
+              "        pm.expect(dogodek.vrstaTekmovanja).to.eql(\"Turnir\");",
+              "        pm.expect(dogodek.lokacija.toLowerCase())",
+              "            .to.include(\"maribor\");",
+              "        pm.expect(dogodek.datum).to.eql(\"2026-12-15\");",
+              "    });",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja?sport=Nogomet&vrstaTekmovanja=Turnir&lokacija=Maribor&datum=2026-12-15",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ],
+          "query": [
+            {
+              "key": "sport",
+              "value": "Nogomet"
+            },
+            {
+              "key": "vrstaTekmovanja",
+              "value": "Turnir"
+            },
+            {
+              "key": "lokacija",
+              "value": "Maribor"
+            },
+            {
+              "key": "datum",
+              "value": "2026-12-15"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "20.7 – Iskanje brez rezultatov",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Iskanje vrne status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"Odgovor je seznam dogodkov\", function () {",
+              "    pm.expect(data).to.be.an(\"array\");",
+              "});",
+              "",
+              "pm.test(\"Seznam dogodkov je prazen\", function () {",
+              "    pm.expect(data).to.have.lengthOf(0);",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja?iskanje=NeobstojeciDogodek123456",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ],
+          "query": [
+            {
+              "key": "iskanje",
+              "value": "NeobstojeciDogodek123456"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "20.8 – Neveljaven datum",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Neveljaven datum vrne status 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Pravilno sporocilo o napaki\", function () {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.expect(data.sporocilo).to.eql(",
+              "        \"Datum mora biti v obliki yyyy-MM-dd.\"",
+              "    );",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja?datum=2026-99-99",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ],
+          "query": [
+            {
+              "key": "datum",
+              "value": "2026-99-99"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "12 - Urejanje podatkov dogodka",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"12 - Uspesno urejanje dogodka\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "const zahteva = JSON.parse(pm.request.body.raw);",
+              "",
+              "pm.test(\"ID dogodka ostane enak\", function () {",
+              "    pm.expect(data.id).to.eql(",
+              "        Number(pm.collectionVariables.get(\"tekmovanjeId\"))",
+              "    );",
+              "});",
+              "",
+              "pm.test(\"Vsi podatki dogodka so posodobljeni\", function () {",
+              "    pm.expect(data.naziv).to.eql(zahteva.naziv);",
+              "    pm.expect(data.sport).to.eql(zahteva.sport);",
+              "    pm.expect(data.vrstaTekmovanja).to.eql(zahteva.vrstaTekmovanja);",
+              "    pm.expect(data.datum).to.eql(zahteva.datum);",
+              "    pm.expect(data.ura).to.eql(zahteva.ura);",
+              "    pm.expect(data.lokacija).to.eql(zahteva.lokacija);",
+              "    pm.expect(data.maxEkip).to.eql(zahteva.maxEkip);",
+              "    pm.expect(data.pravila).to.eql(zahteva.pravila);",
+              "    pm.expect(data.pogoji).to.eql(zahteva.pogoji);",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"naziv\": \"Kosarkarski turnir Celje\",\r\n    \"sport\": \"Kosarka\",\r\n    \"vrstaTekmovanja\": \"Liga\",\r\n    \"datum\": \"2027-07-20\",\r\n    \"ura\": \"14:00\",\r\n    \"lokacija\": \"Celje\",\r\n    \"maxEkip\": 16,\r\n    \"pravila\": \"Igra se po pravilih FIBA.\",\r\n    \"pogoji\": \"Najmanj 5 igralcev na ekipo.\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja/{{tekmovanjeId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja",
+            "{{tekmovanjeId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11.2 - Ustvarjanje dogodka brez naziva",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Manjkajoci naziv vrne status 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Pravilno sporocilo o napaki\", function () {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.expect(data.sporocilo).to.include(",
+              "        \"Vsi podatki so obvezni\"",
+              "    );",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"naziv\": \"\",\r\n    \"sport\": \"Nogomet\",\r\n    \"vrstaTekmovanja\": \"Turnir\",\r\n    \"datum\": \"2027-06-15\",\r\n    \"ura\": \"10:00\",\r\n    \"lokacija\": \"Maribor\",\r\n    \"maxEkip\": 8,\r\n    \"pravila\": \"Pravila FIFA.\",\r\n    \"pogoji\": \"Najmanj 5 igralcev.\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11.3 - Neveljavno najvecje stevilo ekip",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Neveljavno stevilo ekip vrne status 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Odgovor vsebuje sporocilo o napaki\", function () {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.expect(data.sporocilo).to.be.a(\"string\");",
+              "    pm.expect(data.sporocilo).to.not.be.empty;",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"naziv\": \"Testni nogometni turnir\",\r\n    \"sport\": \"Nogomet\",\r\n    \"vrstaTekmovanja\": \"Turnir\",\r\n    \"datum\": \"2027-06-15\",\r\n    \"ura\": \"10:00\",\r\n    \"lokacija\": \"Maribor\",\r\n    \"maxEkip\": 0,\r\n    \"pravila\": \"Pravila FIFA.\",\r\n    \"pogoji\": \"Najmanj 5 igralcev.\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11.4 - Ustvarjanje dogodka z neveljavnim datumom",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Neveljaven datum vrne status 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Odgovor vsebuje sporocilo o napaki\", function () {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.expect(data.sporocilo).to.be.a(\"string\");",
+              "    pm.expect(data.sporocilo).to.not.be.empty;",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"naziv\": \"Testni nogometni turnir\",\r\n    \"sport\": \"Nogomet\",\r\n    \"vrstaTekmovanja\": \"Turnir\",\r\n    \"datum\": \"2027-99-99\",\r\n    \"ura\": \"10:00\",\r\n    \"lokacija\": \"Maribor\",\r\n    \"maxEkip\": 8,\r\n    \"pravila\": \"Pravila FIFA.\",\r\n    \"pogoji\": \"Najmanj 5 igralcev.\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11.5 - Ustvarjanje dogodka z neveljavno uro",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Neveljavna ura vrne status 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Odgovor vsebuje sporocilo o napaki\", function () {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.expect(data.sporocilo).to.be.a(\"string\");",
+              "    pm.expect(data.sporocilo).to.not.be.empty;",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"naziv\": \"Testni nogometni turnir\",\r\n    \"sport\": \"Nogomet\",\r\n    \"vrstaTekmovanja\": \"Turnir\",\r\n    \"datum\": \"2027-06-15\",\r\n    \"ura\": \"25:70\",\r\n    \"lokacija\": \"Maribor\",\r\n    \"maxEkip\": 8,\r\n    \"pravila\": \"Pravila FIFA.\",\r\n    \"pogoji\": \"Najmanj 5 igralcev.\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "12.2 - Urejanje neobstojecega dogodka",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Urejanje neobstojecega dogodka vrne 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Odgovor vsebuje sporocilo o napaki\", function () {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.expect(data.sporocilo).to.be.a(\"string\");",
+              "    pm.expect(data.sporocilo).to.not.be.empty;",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"naziv\": \"Kosarkarski turnir Celje\",\r\n    \"sport\": \"Kosarka\",\r\n    \"vrstaTekmovanja\": \"Liga\",\r\n    \"datum\": \"2027-07-20\",\r\n    \"ura\": \"14:00\",\r\n    \"lokacija\": \"Celje\",\r\n    \"maxEkip\": 16,\r\n    \"pravila\": \"Igra se po pravilih FIBA.\",\r\n    \"pogoji\": \"Najmanj 5 igralcev na ekipo.\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja/999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja",
+            "999999"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "13 - Uspesno brisanje dogodka",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"13 - Uspesno brisanje dogodka\", function () {",
+              "    pm.response.to.have.status(204);",
+              "});",
+              "",
+              "pm.test(\"Odgovor nima vsebine\", function () {",
+              "    pm.expect(pm.response.text()).to.eql(\"\");",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja/{{tekmovanjeId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja",
+            "{{tekmovanjeId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "13 – Brisanje neobstoječega dogodka",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Brisanje neobstojecega dogodka vrne 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Pravilno sporocilo o napaki\", function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data.sporocilo).to.eql(",
+              "        \"Tekmovanje ne obstaja.\"",
+              "    );",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja/{{tekmovanjeId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja",
+            "{{tekmovanjeId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Odjava organizatorja",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/uporabniki/odjava",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uporabniki",
+            "odjava"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11.6 - Ustvarjanje dogodka brez prijave",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Neprijavljen uporabnik prejme status 401\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"naziv\": \"Testni nogometni turnir\",\r\n    \"sport\": \"Nogomet\",\r\n    \"vrstaTekmovanja\": \"Turnir\",\r\n    \"datum\": \"2027-06-15\",\r\n    \"ura\": \"10:00\",\r\n    \"lokacija\": \"Maribor\",\r\n    \"maxEkip\": 8,\r\n    \"pravila\": \"Pravila FIFA.\",\r\n    \"pogoji\": \"Najmanj 5 igralcev.\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Prijava tekmovalca",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Prijava tekmovalca je uspesna\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"geslo\": \"TestGeslo123!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/uporabniki/prijava",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uporabniki",
+            "prijava"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Preverjanje prijavljenega tekmovalca",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/uporabniki/trenutni",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "uporabniki",
+            "trenutni"
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Prijavljen je tekmovalec\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().vloga).to.eql(\"tekmovalec\");",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11.7 – Ustvarjanje dogodka brez pravic organizatorja",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "(function () {",
+              "pm.test(\"Uporabnik brez pravic prejme status 403\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});",
+              "})();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"naziv\": \"Testni nogometni turnir\",\r\n    \"sport\": \"Nogomet\",\r\n    \"vrstaTekmovanja\": \"Turnir\",\r\n    \"datum\": \"2027-06-15\",\r\n    \"ura\": \"10:00\",\r\n    \"lokacija\": \"Maribor\",\r\n    \"maxEkip\": 8,\r\n    \"pravila\": \"Pravila FIFA.\",\r\n    \"pogoji\": \"Najmanj 5 igralcev.\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tekmovanja",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tekmovanja"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5269"
+    },
+    {
+      "key": "tekmovanjeId",
+      "value": ""
+    },
+    {
+      "key": "testEmail",
+      "value": ""
+    },
+    {
+      "key": "organizerEmail",
+      "value": "organizator@test.si"
+    },
+    {
+      "key": "organizerPassword",
+      "value": ""
+    }
+  ]
+}

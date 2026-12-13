@@ -22,7 +22,7 @@ jobs:
       - name: Restore
         run: dotnet restore SportniDogodki.Tests/SportniDogodki.Tests.csproj
 
-      - name: Unit testi (100 % pokritost)
+      - name: Unit testi
         run: >
           dotnet test SportniDogodki.Tests/SportniDogodki.Tests.csproj
           --no-restore
@@ -47,6 +47,93 @@ jobs:
   functional-test:
     needs: test
     runs-on: ubuntu-latest
+
+    env:
+      ConnectionStrings__DefaultConnection: Data Source=data/functional-tests.db
+      ASPNETCORE_ENVIRONMENT: Development
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Namesti Newman
+        run: npm install -g newman
+
+      - name: Prevedi aplikacijo
+        run: dotnet build SportniDogodki.csproj
+
+      - name: Zazeni aplikacijo
+        run: |
+          mkdir -p data
+          rm -f data/functional-tests.db
+          dotnet run --project SportniDogodki.csproj \
+            --no-build --no-launch-profile \
+            --urls http://localhost:5269 > app.log 2>&1 &
+
+          for i in {1..60}; do
+            if curl -fsS http://localhost:5269/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+
+          cat app.log
+          exit 1
+
+      - name: Pripravi testnega organizatorja
+        run: |
+          curl --fail-with-body -X POST \
+            http://localhost:5269/api/uporabniki/registracija \
+            -H "Content-Type: application/json" \
+            -d '{
+              "ime": "Test",
+              "priimek": "Organizator",
+              "email": "organizator@test.si",
+              "geslo": "Test12345!",
+              "potrditevGesla": "Test12345!"
+            }'
+
+          python3 - <<'PY'
+          import sqlite3
+
+          with sqlite3.connect("data/functional-tests.db") as db:
+              result = db.execute(
+                  "UPDATE uporabnik SET vloga = ? WHERE email = ?",
+                  ("organizator", "organizator@test.si")
+              )
+              assert result.rowcount == 1
+          PY
+
+      - name: Zazeni funkcionalne teste
+        run: |
+          mkdir -p FunctionalTestResults
+
+          newman run tests/postman/SportniDogodki_API.postman_collection.json \
+            --env-var "baseUrl=http://localhost:5269" \
+            --env-var "organizerPassword=Test12345!" \
+            --reporters cli,junit \
+            --reporter-junit-export FunctionalTestResults/rezultati.xml
+
+      - name: Shrani rezultate funkcionalnih testov
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rezultati-funkcionalnih-testov
+          path: |
+            FunctionalTestResults/
+            app.log
+
+  functional-test-docker:
+    needs: test
+    runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -57,14 +144,15 @@ jobs:
       - name: Namesti Newman
         run: npm install --global newman@6.2.1
 
-      - name: Zgradi in zaženi testni vsebnik
+      - name: Zgradi in zazeni testni vsebnik
         run: |
           docker build --tag sportni-dogodki:functional .
           docker run --detach --name sportni-dogodki-functional \
             --env ASPNETCORE_URLS=http://0.0.0.0:8080 \
+            --env "ConnectionStrings__DefaultConnection=Data Source=/tmp/functional-tests.db" \
             --publish 127.0.0.1:8080:8080 sportni-dogodki:functional
 
-      - name: Počakaj na API
+      - name: Pocakaj na API
         run: |
           for attempt in {1..30}; do
             if curl --fail --silent --show-error --max-time 2 http://127.0.0.1:8080/health; then
@@ -80,16 +168,35 @@ jobs:
           exit 1
 
       - name: Funkcionalni testi
-        run: newman run tests/postman/SportniDogodki.postman_collection.json --env-var baseUrl=http://127.0.0.1:8080 --ignore-redirects --timeout 120000 --timeout-request 15000
+        run: |
+          mkdir -p DockerTestResults
+
+          newman run tests/postman/SportniDogodki.postman_collection.json \
+            --env-var baseUrl=http://127.0.0.1:8080 \
+            --ignore-redirects \
+            --timeout 120000 \
+            --timeout-request 15000 \
+            --reporters cli,junit \
+            --reporter-junit-export DockerTestResults/rezultati.xml
 
       - name: Dnevnik testnega vsebnika
-        if: failure()
-        run: docker logs sportni-dogodki-functional
+        if: always()
+        run: docker logs sportni-dogodki-functional > docker-app.log 2>&1
+
+      - name: Shrani rezultate Docker testov
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rezultati-docker-testov
+          path: |
+            DockerTestResults/
+            docker-app.log
 
   build:
-    needs: functional-test
+    needs: [functional-test, functional-test-docker]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -115,6 +222,7 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+
     steps:
       - name: Login to Azure
         uses: azure/login@v2

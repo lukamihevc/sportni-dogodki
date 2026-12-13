@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
-using System.Net;
 using System.Net.Mail;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,21 +10,9 @@ var connectionString = builder.Configuration
     );
 
 builder.Services.AddSingleton(new Baza(connectionString));
-builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddScoped<PosiljateljPonastavitve>();
-builder.Services.AddScoped(_ =>
-{
-    var nastavitve = builder.Configuration.GetSection("PonastavitevGesla");
-    var smtp = new SmtpClient(nastavitve["SmtpHost"] ?? "localhost", nastavitve.GetValue("SmtpPort", 587))
-    {
-        EnableSsl = nastavitve.GetValue("SmtpTls", true)
-    };
-    if (nastavitve["SmtpUporabnik"] is { } uporabnik)
-        smtp.Credentials = new NetworkCredential(uporabnik, nastavitve["SmtpGeslo"]);
-    return smtp;
-});
 
 // Avtentikacija in avtorizacija
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -46,6 +33,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddTransient<SmtpClient>();
+builder.Services.AddTransient<PosiljateljPonastavitve>();
 
 var app = builder.Build();
 
@@ -88,6 +78,10 @@ app.MapGet(
         GET  /api/uporabniki/profil      - Podatki lastnega profila
         PUT  /api/uporabniki/profil      - Urejanje lastnega profila
         DELETE /api/uporabniki/profil/slika - Odstranitev lastne profilne slike
+        POST /api/tekmovanja             - Ustvarjanje tekmovanja
+        PUT  /api/tekmovanja/{id}        - Urejanje tekmovanja
+        DELETE /api/tekmovanja/{id}      - Brisanje tekmovanja
+        GET  /api/tekmovanja             - Pregled in filtriranje tekmovanj
         POST /api/uporabniki/odjava       - Odjava uporabnika
         GET  /api/uporabniki/trenutni     - Podatki prijavljenega uporabnika (zaščiteno)
         POST /api/tekmovanja/{id}/prijave - Prijava ekipe na tekmovanje (vodja ekipe)
@@ -121,6 +115,7 @@ app.MapAvtentikacijaUporabnika();
 app.MapPonastavitevGesla();
 app.MapUrejanjeUporabniskegaProfila();
 app.MapPrijavaEkipe();
+app.MapUpravljanjeTekmovanj();
 app.MapPreklicPrijave();
 app.MapObvestila();
 app.MapPregledPrijav();
