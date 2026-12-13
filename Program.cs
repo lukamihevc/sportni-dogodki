@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Net;
+using System.Net.Mail;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +11,19 @@ var connectionString = builder.Configuration
     );
 
 builder.Services.AddSingleton(new Baza(connectionString));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<PosiljateljPonastavitve>();
+builder.Services.AddScoped(_ =>
+{
+    var nastavitve = builder.Configuration.GetSection("PonastavitevGesla");
+    var smtp = new SmtpClient(nastavitve["SmtpHost"] ?? "localhost", nastavitve.GetValue("SmtpPort", 587))
+    {
+        EnableSsl = nastavitve.GetValue("SmtpTls", true)
+    };
+    if (nastavitve["SmtpUporabnik"] is { } uporabnik)
+        smtp.Credentials = new NetworkCredential(uporabnik, nastavitve["SmtpGeslo"]);
+    return smtp;
+});
 
 // Avtentikacija in avtorizacija
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -68,6 +83,11 @@ app.MapGet(
         /health                           - Preverjanje delovanja aplikacije
         POST /api/uporabniki/registracija - Registracija uporabnika
         POST /api/uporabniki/prijava      - Prijava uporabnika
+        POST /api/uporabniki/pozabljeno-geslo   - Zahteva za povezavo po e-posti
+        POST /api/uporabniki/ponastavitev-gesla - Nastavitev novega gesla
+        GET  /api/uporabniki/profil      - Podatki lastnega profila
+        PUT  /api/uporabniki/profil      - Urejanje lastnega profila
+        DELETE /api/uporabniki/profil/slika - Odstranitev lastne profilne slike
         POST /api/uporabniki/odjava       - Odjava uporabnika
         GET  /api/uporabniki/trenutni     - Podatki prijavljenega uporabnika (zaščiteno)
         POST /api/tekmovanja/{id}/prijave - Prijava ekipe na tekmovanje (vodja ekipe)
@@ -82,6 +102,13 @@ app.MapGet(
         PUT  /api/tekme/{id}              - Ročno urejanje tekme (organizator)
         GET  /api/tekme/{id}              - Podrobnosti tekme (javno)
         GET  /api/ekipe/{id}/tekme        - Prihajajoče tekme ekipe (zaščiteno)
+        POST /api/ekipe                  - Ustvarjanje ekipe (vodja ekipe)
+        PUT  /api/ekipe/{id}             - Urejanje podatkov ekipe (vodja ekipe)
+        POST /api/ekipe/{id}/igralci     - Dodajanje igralca (vodja ekipe)
+        GET  /api/ekipe/{id}/igralci     - Seznam članov lastne ekipe
+        GET  /ekipe/{id}/igralci         - Upravljanje igralcev (vodja ekipe)
+        DELETE /api/ekipe/{id}/igralci/{igralecId}?potrjeno=true - Odstranitev igralca
+        GET  /api/uporabniki/obvestila   - Obvestila o članstvu v ekipah
         """,
         "text/plain; charset=utf-8"
     )
@@ -91,6 +118,8 @@ app.MapGet("/health", () => Results.Ok("OK"));
 
 app.MapRegistracijaUporabnika();
 app.MapAvtentikacijaUporabnika();
+app.MapPonastavitevGesla();
+app.MapUrejanjeUporabniskegaProfila();
 app.MapPrijavaEkipe();
 app.MapPreklicPrijave();
 app.MapObvestila();
@@ -101,6 +130,11 @@ app.MapSistemTekmovanja();
 app.MapRazpored();
 app.MapUrejanjeTekme();
 app.MapTekme();
+app.MapUstvarjanjeEkipe();
+app.MapUrejanjePodatkovEkipe();
+app.MapDodajanjeIgralcevVEkipo();
+app.MapOdstranjevanjeIgralcevVEkipo();
+app.MapPregledClanovEkipe();
 
 app.Run();
 

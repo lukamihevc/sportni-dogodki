@@ -36,11 +36,26 @@ public sealed class Baza(string connectionString)
               zeton_velja_do TEXT
             );
 
+            CREATE TABLE IF NOT EXISTS zahteva_za_vlogo (
+              uporabnik_id INTEGER PRIMARY KEY REFERENCES uporabnik(id) ON DELETE CASCADE,
+              vloga TEXT NOT NULL CHECK (vloga IN ('vodja', 'organizator'))
+            );
+
             CREATE TABLE IF NOT EXISTS ekipa (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               naziv TEXT NOT NULL,
               vodja_id INTEGER NOT NULL REFERENCES uporabnik(id)
             );
+
+            CREATE TABLE IF NOT EXISTS igralec_ekipe (
+              ekipa_id INTEGER NOT NULL REFERENCES ekipa(id) ON DELETE CASCADE,
+              uporabnik_id INTEGER NOT NULL REFERENCES uporabnik(id) ON DELETE CASCADE,
+              dodan_utc TEXT NOT NULL,
+              PRIMARY KEY (ekipa_id, uporabnik_id)
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_igralec_ekipe_uporabnik
+              ON igralec_ekipe(uporabnik_id);
 
             CREATE TABLE IF NOT EXISTS tekmovanje (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -89,5 +104,27 @@ public sealed class Baza(string connectionString)
             );
             """;
         await command.ExecuteNonQueryAsync();
+
+        await using var transakcija = connection.BeginTransaction();
+        command.Transaction = transakcija;
+        command.CommandText = "PRAGMA table_info(ekipa);";
+        var stolpci = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var vrstice = await command.ExecuteReaderAsync())
+        {
+            while (await vrstice.ReadAsync())
+                stolpci.Add(vrstice.GetString(1));
+        }
+
+        if (!stolpci.Contains("sport"))
+        {
+            command.CommandText = "ALTER TABLE ekipa ADD COLUMN sport TEXT;";
+            await command.ExecuteNonQueryAsync();
+        }
+        if (!stolpci.Contains("logotip"))
+        {
+            command.CommandText = "ALTER TABLE ekipa ADD COLUMN logotip TEXT;";
+            await command.ExecuteNonQueryAsync();
+        }
+        await transakcija.CommitAsync();
     }
 }
