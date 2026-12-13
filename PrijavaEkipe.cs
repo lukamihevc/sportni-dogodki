@@ -14,7 +14,8 @@ public record PrijavaEkipeOdgovor(
 public static class PrijavaEkipe
 {
     public const string StatusVObdelavi = "V obdelavi";
-    public const string StatusZavrnjena = "Zavrnjena";
+    public const string StatusPotrjeno = "Potrjeno";
+    public const string StatusZavrnjeno = "Zavrnjeno";
     private const string TekmovanjeOdprto = "odprto";
 
     public static IEndpointRouteBuilder MapPrijavaEkipe(
@@ -66,8 +67,9 @@ public static class PrijavaEkipe
         // 1. Tekmovanje mora obstajati
         string statusTekmovanja;
         long maxEkip;
+        DateTimeOffset rokPrijav;
         await using (var cmd = Ukaz(
-            "SELECT status, max_ekip FROM tekmovanje WHERE id = @tekmovanje;"
+            "SELECT status, max_ekip, rok_prijav FROM tekmovanje WHERE id = @tekmovanje;"
         ))
         await using (var reader = await cmd.ExecuteReaderAsync(ct))
         {
@@ -76,6 +78,7 @@ public static class PrijavaEkipe
 
             statusTekmovanja = reader.GetString(0);
             maxEkip = reader.GetInt64(1);
+            rokPrijav = Pomoc.Cas(reader.GetString(2));
         }
 
         // 2. Ekipa mora obstajati in pripadati prijavljenemu vodji
@@ -112,13 +115,17 @@ public static class PrijavaEkipe
                 "Prijave na to tekmovanje niso odprte."
             );
 
+        // 4b. Po roku prijav se prijave samodejno zaprejo (UZ-25)
+        if (DateTimeOffset.UtcNow > rokPrijav)
+            return Napaka(StatusCodes.Status409Conflict, "Rok prijav je potekel.");
+
         // 5. Tekmovanje ne sme biti zasedeno (zavrnjene prijave ne zasedajo mesta)
         await using (var cmd = Ukaz("""
             SELECT COUNT(*) FROM prijava_ekipe
             WHERE tekmovanje_id = @tekmovanje AND status <> @zavrnjena;
             """))
         {
-            cmd.Parameters.AddWithValue("@zavrnjena", StatusZavrnjena);
+            cmd.Parameters.AddWithValue("@zavrnjena", StatusZavrnjeno);
             if (Convert.ToInt64(await cmd.ExecuteScalarAsync(ct)) >= maxEkip)
                 return Napaka(StatusCodes.Status409Conflict, "Tekmovanje je zasedeno.");
         }

@@ -91,6 +91,17 @@ app.MapGet(
         POST /api/uporabniki/odjava       - Odjava uporabnika
         GET  /api/uporabniki/trenutni     - Podatki prijavljenega uporabnika (zaščiteno)
         POST /api/tekmovanja/{id}/prijave - Prijava ekipe na tekmovanje (vodja ekipe)
+        DELETE /api/tekmovanja/{id}/prijave/{prijavaId} - Preklic prijave (vodja ekipe)
+        GET  /api/obvestila               - Obvestila prijavljenega uporabnika (zaščiteno)
+        GET  /api/tekmovanja/{id}/prijave - Pregled prijavljenih ekip (organizator)
+        PUT  /api/tekmovanja/{id}/prijave/{prijavaId}/odlocitev - Potrditev/zavrnitev prijave (organizator)
+        PUT  /api/tekmovanja/{id}/rok-prijav - Nastavitev roka prijav (organizator)
+        PUT  /api/tekmovanja/{id}/sistem  - Sistem tekmovanja: liga / izlocanje (organizator)
+        POST /api/tekmovanja/{id}/razpored - Samodejno ustvarjanje razporeda (organizator)
+        GET  /api/tekmovanja/{id}/razpored - Razpored tekem (javno)
+        PUT  /api/tekme/{id}              - Ročno urejanje tekme (organizator)
+        GET  /api/tekme/{id}              - Podrobnosti tekme (javno)
+        GET  /api/ekipe/{id}/tekme        - Prihajajoče tekme ekipe (zaščiteno)
         POST /api/ekipe                  - Ustvarjanje ekipe (vodja ekipe)
         PUT  /api/ekipe/{id}             - Urejanje podatkov ekipe (vodja ekipe)
         POST /api/ekipe/{id}/igralci     - Dodajanje igralca (vodja ekipe)
@@ -110,6 +121,15 @@ app.MapAvtentikacijaUporabnika();
 app.MapPonastavitevGesla();
 app.MapUrejanjeUporabniskegaProfila();
 app.MapPrijavaEkipe();
+app.MapPreklicPrijave();
+app.MapObvestila();
+app.MapPregledPrijav();
+app.MapOdlocitevPrijave();
+app.MapRokPrijav();
+app.MapSistemTekmovanja();
+app.MapRazpored();
+app.MapUrejanjeTekme();
+app.MapTekme();
 app.MapUstvarjanjeEkipe();
 app.MapUrejanjePodatkovEkipe();
 app.MapDodajanjeIgralcevVEkipo();

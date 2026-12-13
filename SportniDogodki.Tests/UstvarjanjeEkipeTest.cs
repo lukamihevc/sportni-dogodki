@@ -60,7 +60,7 @@ public class UstvarjanjeEkipeTest
         Assert.AreEqual("Košarka", await IzvediAsync("SELECT sport FROM ekipa;"));
         Assert.AreEqual(logotip, await IzvediAsync("SELECT logotip FROM ekipa;"));
 
-        await IzvediAsync("INSERT INTO tekmovanje (id, naziv, max_ekip) VALUES (1, 'Pokal', 8);");
+        await IzvediAsync("INSERT INTO tekmovanje (id, naziv, max_ekip, rok_prijav, datum_zacetka, organizator_id) VALUES (1, 'Pokal', 8, '2999-01-01T00:00:00Z', '2999-02-01T00:00:00Z', (SELECT MIN(id) FROM uporabnik));");
         using var prijava = await _odjemalec.PostAsJsonAsync("/api/tekmovanja/1/prijave", new PrijavaEkipeZahteva(ekipa.Id), Ct);
         Assert.AreEqual(HttpStatusCode.Created, prijava.StatusCode);
     }
