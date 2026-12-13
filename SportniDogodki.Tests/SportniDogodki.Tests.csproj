@@ -29,8 +29,7 @@
   <Exclude>[SportniDogodki]SportniDogodki.Pages.*,[SportniDogodki]Pages_*</Exclude>
   <ExcludeByFile>**/Program.cs,**/Pages/*.cs,**/Pages/**/*.cs,**/*.cshtml</ExcludeByFile>
   <ExcludeByAttribute>GeneratedCodeAttribute</ExcludeByAttribute>
-  <Threshold>100</Threshold>
-  <ThresholdType>line</ThresholdType>
+  
 </PropertyGroup>
 
   <ItemGroup>

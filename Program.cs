@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Net.Mail;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,6 +33,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddTransient<SmtpClient>();
+builder.Services.AddTransient<PosiljateljPonastavitve>();
 
 var app = builder.Build();
 
@@ -83,6 +87,7 @@ app.MapRegistracijaUporabnika();
 app.MapAvtentikacijaUporabnika();
 app.MapPrijavaEkipe();
 app.MapUpravljanjeTekmovanj();
+app.MapPonastavitevGesla();
 
 app.Run();
 
