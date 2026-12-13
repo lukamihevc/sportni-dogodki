@@ -74,17 +74,23 @@ public class PrijavaEkipeTests
         int maxEkip = 8,
         string status = "odprto",
         DateTimeOffset? rokPrijav = null,
-        long? organizatorId = null
+        long? organizatorId = null,
+        DateTimeOffset? datumZacetka = null,
+        string sistem = "liga"
     ) =>
         await VstaviAsync(
             baza,
             """
-            INSERT INTO tekmovanje (naziv, max_ekip, status, rok_prijav, organizator_id)
-            VALUES ('Turnir', @max, @status, @rok, @organizator) RETURNING id;
+            INSERT INTO tekmovanje
+              (naziv, max_ekip, status, rok_prijav, datum_zacetka, sistem, organizator_id)
+            VALUES ('Turnir', @max, @status, @rok, @zacetek, @sistem, @organizator)
+            RETURNING id;
             """,
             ("@max", maxEkip),
             ("@status", status),
             ("@rok", (rokPrijav ?? DateTimeOffset.UtcNow.AddDays(7)).ToString("O")),
+            ("@zacetek", (datumZacetka ?? DateTimeOffset.UtcNow.AddDays(14)).ToString("O")),
+            ("@sistem", sistem),
             ("@organizator", organizatorId ?? await DodajUporabnikaAsync(baza, "organizator"))
         );
 
@@ -209,7 +215,7 @@ public class PrijavaEkipeTests
     {
         var tekmovanje = await DodajTekmovanjeAsync(_baza, maxEkip: 1);
         var drugaEkipa = await DodajEkipoAsync(_baza, await DodajUporabnikaAsync(_baza));
-        await DodajPrijavoAsync(_baza, drugaEkipa, tekmovanje, PrijavaEkipe.StatusZavrnjena);
+        await DodajPrijavoAsync(_baza, drugaEkipa, tekmovanje, PrijavaEkipe.StatusZavrnjeno);
 
         var vodja = await DodajUporabnikaAsync(_baza);
         var ekipa = await DodajEkipoAsync(_baza, vodja);
