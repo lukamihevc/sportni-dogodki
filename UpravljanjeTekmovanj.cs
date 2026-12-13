@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 
@@ -35,6 +36,7 @@ public static class UpravljanjeTekmovanj
 
     private static async Task<IResult> UstvariAsync(
         UstvariTekmovanjeZahteva zahteva,
+        ClaimsPrincipal user,
         Baza baza,
         CancellationToken ct
     )
@@ -55,8 +57,8 @@ public static class UpravljanjeTekmovanj
             });
         }
 
-        if (!DateOnly.TryParse(zahteva.Datum, out _) ||
-            !TimeOnly.TryParse(zahteva.Ura, out _))
+        if (!DateOnly.TryParse(zahteva.Datum, out var datum) ||
+            !TimeOnly.TryParse(zahteva.Ura, out var ura))
         {
             return Results.BadRequest(new
             {
@@ -64,16 +66,25 @@ public static class UpravljanjeTekmovanj
             });
         }
 
+        if (!long.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var organizatorId))
+            return Results.Unauthorized();
+
+        var zacetek = datum.ToDateTime(ura);
+        var cona = TimeZoneInfo.FindSystemTimeZoneById("Europe/Ljubljana");
+        if (cona.IsInvalidTime(zacetek) || cona.IsAmbiguousTime(zacetek))
+            return Results.BadRequest(new { sporocilo = "Neveljaven ali dvoumen lokalni čas." });
+        var datumZacetka = new DateTimeOffset(zacetek, cona.GetUtcOffset(zacetek)).ToUniversalTime().ToString("O");
+
         await using var connection = await baza.OdpriAsync(ct);
         await using var command = connection.CreateCommand();
 
         command.CommandText = """
             INSERT INTO tekmovanje
             (naziv, max_ekip, status, sport, vrsta_tekmovanja,
-             datum, ura, lokacija, pravila, pogoji)
+             datum, ura, lokacija, pravila, pogoji, organizator_id, datum_zacetka, rok_prijav)
             VALUES
             (@naziv, @maxEkip, 'odprto', @sport, @vrsta,
-             @datum, @ura, @lokacija, @pravila, @pogoji)
+             @datum, @ura, @lokacija, @pravila, @pogoji, @organizatorId, @datumZacetka, @datumZacetka)
             RETURNING id;
             """;
 
@@ -86,6 +97,9 @@ public static class UpravljanjeTekmovanj
         command.Parameters.AddWithValue("@lokacija", zahteva.Lokacija.Trim());
         command.Parameters.AddWithValue("@pravila", zahteva.Pravila.Trim());
         command.Parameters.AddWithValue("@pogoji", zahteva.Pogoji.Trim());
+
+        command.Parameters.AddWithValue("@organizatorId", organizatorId);
+        command.Parameters.AddWithValue("@datumZacetka", datumZacetka);
 
         var id = Convert.ToInt64(await command.ExecuteScalarAsync(ct));
 
@@ -110,6 +124,7 @@ public static class UpravljanjeTekmovanj
     private static async Task<IResult> UrediAsync(
     long id,
     UstvariTekmovanjeZahteva zahteva,
+    ClaimsPrincipal user,
     Baza baza,
     CancellationToken ct
 )
@@ -130,8 +145,8 @@ public static class UpravljanjeTekmovanj
         });
     }
 
-    if (!DateOnly.TryParse(zahteva.Datum, out _) ||
-        !TimeOnly.TryParse(zahteva.Ura, out _))
+    if (!DateOnly.TryParse(zahteva.Datum, out var datum) ||
+        !TimeOnly.TryParse(zahteva.Ura, out var ura))
     {
         return Results.BadRequest(new
         {
@@ -139,17 +154,27 @@ public static class UpravljanjeTekmovanj
         });
     }
 
+    if (!long.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var organizatorId))
+        return Results.Unauthorized();
+
+    var zacetek = datum.ToDateTime(ura);
+    var cona = TimeZoneInfo.FindSystemTimeZoneById("Europe/Ljubljana");
+    if (cona.IsInvalidTime(zacetek) || cona.IsAmbiguousTime(zacetek))
+        return Results.BadRequest(new { sporocilo = "Neveljaven ali dvoumen lokalni čas." });
+    var datumZacetka = new DateTimeOffset(zacetek, cona.GetUtcOffset(zacetek)).ToUniversalTime().ToString("O");
+
     await using var connection = await baza.OdpriAsync(ct);
     await using var transakcija = connection.BeginTransaction();
 
     await using var preveri = connection.CreateCommand();
     preveri.Transaction = transakcija;
     preveri.CommandText = """
-        SELECT COUNT(*) FROM tekmovanje WHERE id = @id;
+        SELECT organizator_id FROM tekmovanje WHERE id = @id;
         """;
     preveri.Parameters.AddWithValue("@id", id);
 
-    if (Convert.ToInt64(await preveri.ExecuteScalarAsync(ct)) == 0)
+    var lastnik = await preveri.ExecuteScalarAsync(ct);
+    if (lastnik is null or DBNull)
     {
         return Results.NotFound(new
         {
@@ -157,12 +182,15 @@ public static class UpravljanjeTekmovanj
         });
     }
 
+    if (Convert.ToInt64(lastnik) != organizatorId)
+        return Results.StatusCode(403);
+
     await using var prijave = connection.CreateCommand();
     prijave.Transaction = transakcija;
     prijave.CommandText = """
         SELECT COUNT(*) FROM prijava_ekipe
         WHERE tekmovanje_id = @id
-        AND status <> 'Zavrnjena';
+        AND status <> 'Zavrnjeno';
         """;
     prijave.Parameters.AddWithValue("@id", id);
 
@@ -177,6 +205,14 @@ public static class UpravljanjeTekmovanj
         });
     }
 
+    await using var rok = connection.CreateCommand();
+    rok.Transaction = transakcija;
+    rok.CommandText = "SELECT COUNT(*) FROM tekmovanje WHERE id = @id AND julianday(rok_prijav) > julianday(@zacetek) AND julianday(rok_prijav) <> julianday(datum_zacetka);";
+    rok.Parameters.AddWithValue("@id", id);
+    rok.Parameters.AddWithValue("@zacetek", datumZacetka);
+    if (Convert.ToInt64(await rok.ExecuteScalarAsync(ct)) > 0)
+        return Results.BadRequest(new { sporocilo = "Rok prijav ne sme biti po začetku tekmovanja." });
+
     await using var command = connection.CreateCommand();
     command.Transaction = transakcija;
 
@@ -187,6 +223,8 @@ public static class UpravljanjeTekmovanj
             vrsta_tekmovanja = @vrsta,
             datum = @datum,
             ura = @ura,
+            rok_prijav = CASE WHEN julianday(rok_prijav) = julianday(datum_zacetka) THEN @datumZacetka ELSE rok_prijav END,
+            datum_zacetka = @datumZacetka,
             lokacija = @lokacija,
             max_ekip = @maxEkip,
             pravila = @pravila,
@@ -194,6 +232,7 @@ public static class UpravljanjeTekmovanj
         WHERE id = @id;
         """;
 
+    command.Parameters.AddWithValue("@datumZacetka", datumZacetka);
     command.Parameters.AddWithValue("@id", id);
     command.Parameters.AddWithValue("@naziv", zahteva.Naziv.Trim());
     command.Parameters.AddWithValue("@sport", zahteva.Sport.Trim());
@@ -225,29 +264,37 @@ public static class UpravljanjeTekmovanj
 
 private static async Task<IResult> IzbrisiAsync(
     long id,
+    ClaimsPrincipal user,
     Baza baza,
     CancellationToken ct
 )
 {
+    if (!long.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var organizatorId))
+        return Results.Unauthorized();
+
     await using var connection = await baza.OdpriAsync(ct);
     await using var transakcija = connection.BeginTransaction();
 
     await using var preveri = connection.CreateCommand();
     preveri.Transaction = transakcija;
     preveri.CommandText = """
-        SELECT COUNT(*) FROM tekmovanje
+        SELECT organizator_id FROM tekmovanje
         WHERE id = @id;
         """;
 
     preveri.Parameters.AddWithValue("@id", id);
 
-    if (Convert.ToInt64(await preveri.ExecuteScalarAsync(ct)) == 0)
+    var lastnik = await preveri.ExecuteScalarAsync(ct);
+    if (lastnik is null or DBNull)
     {
         return Results.NotFound(new
         {
             sporocilo = "Tekmovanje ne obstaja."
         });
     }
+
+    if (Convert.ToInt64(lastnik) != organizatorId)
+        return Results.StatusCode(403);
 
     await using var prijave = connection.CreateCommand();
     prijave.Transaction = transakcija;
