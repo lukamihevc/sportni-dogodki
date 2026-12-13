@@ -125,6 +125,7 @@ app.MapSistemTekmovanja();
 app.MapRazpored();
 app.MapUrejanjeTekme();
 app.MapTekme();
+app.MapRezultati();
 app.MapUstvarjanjeEkipe();
 app.MapUrejanjePodatkovEkipe();
 app.MapDodajanjeIgralcevVEkipo();

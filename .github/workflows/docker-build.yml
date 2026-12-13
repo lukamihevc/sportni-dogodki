@@ -147,9 +147,12 @@ jobs:
       - name: Zgradi in zazeni testni vsebnik
         run: |
           docker build --tag sportni-dogodki:functional .
+          mkdir -p "$RUNNER_TEMP/uz31"
           docker run --detach --name sportni-dogodki-functional \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp \
+            --volume "$RUNNER_TEMP/uz31:/test-data" \
+            --env "ConnectionStrings__DefaultConnection=Data Source=/test-data/uz31-test.db" \
             --env ASPNETCORE_URLS=http://0.0.0.0:8080 \
-            --env "ConnectionStrings__DefaultConnection=Data Source=/tmp/functional-tests.db" \
             --publish 127.0.0.1:8080:8080 sportni-dogodki:functional
 
       - name: Pocakaj na API
@@ -166,6 +169,11 @@ jobs:
           done
           echo "API se ni odzval na /health."
           exit 1
+
+      - name: Rezultati in obvestila (UZ-31 do UZ-40)
+        run: |
+          python3 tests/postman/pripravi.py "$RUNNER_TEMP/uz31/uz31-test.db"
+          newman run tests/postman/Rezultati.postman_collection.json --env-var baseUrl=http://127.0.0.1:8080 --ignore-redirects --timeout 120000 --timeout-request 15000
 
       - name: Funkcionalni testi
         run: |
